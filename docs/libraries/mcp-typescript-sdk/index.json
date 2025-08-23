@@ -1,0 +1,156 @@
+{
+  "library": "mcp-typescript-sdk",
+  "version": "1.17.4",
+  "indexed_content": [
+    {
+      "title": "Installation",
+      "keywords": ["installation", "npm", "install", "setup", "requirements", "node.js"],
+      "content": "npm install @modelcontextprotocol/sdk - Requires Node.js v18.x or higher",
+      "file": "README.md",
+      "section": "installation"
+    },
+    {
+      "title": "McpServer Class",
+      "keywords": ["McpServer", "server", "class", "constructor", "main", "core"],
+      "content": "Main server class - new McpServer({ name, version }) - handles protocol compliance and message routing",
+      "file": "README.md", 
+      "section": "server"
+    },
+    {
+      "title": "registerTool Method",
+      "keywords": ["registerTool", "tool", "register", "method", "actions", "functions", "zod"],
+      "content": "Register tools for LLM actions - server.registerTool(name, config, handler) - supports Zod schema validation",
+      "file": "README.md",
+      "section": "tools"
+    },
+    {
+      "title": "registerResource Method", 
+      "keywords": ["registerResource", "resource", "register", "data", "template", "dynamic"],
+      "content": "Register resources for data exposure - server.registerResource(name, uri|template, metadata, handler)",
+      "file": "README.md",
+      "section": "resources"
+    },
+    {
+      "title": "registerPrompt Method",
+      "keywords": ["registerPrompt", "prompt", "register", "template", "interaction", "messages"],
+      "content": "Register prompt templates - server.registerPrompt(name, config, handler) - returns formatted messages",
+      "file": "README.md",
+      "section": "prompts"
+    },
+    {
+      "title": "ResourceTemplate Class",
+      "keywords": ["ResourceTemplate", "template", "dynamic", "parameters", "uri", "completions"],
+      "content": "For dynamic resources - new ResourceTemplate(uriPattern, options) - supports parameter completions",
+      "file": "README.md",
+      "section": "resources"
+    },
+    {
+      "title": "StdioServerTransport",
+      "keywords": ["StdioServerTransport", "transport", "stdio", "standard", "input", "output", "local"],
+      "content": "Standard I/O transport - new StdioServerTransport() - for local server communication",
+      "file": "README.md",
+      "section": "stdio"
+    },
+    {
+      "title": "Zod Schema Validation",
+      "keywords": ["zod", "schema", "validation", "types", "inputSchema", "argsSchema"],
+      "content": "Use Zod for input validation - inputSchema: { param: z.string() } - provides type safety",
+      "file": "README.md",
+      "section": "tools"
+    },
+    {
+      "title": "Completions and Context",
+      "keywords": ["completions", "complete", "context", "arguments", "autocomplete", "suggestions"],
+      "content": "Context-aware argument completions - complete: { param: (value, context) => suggestions }",
+      "file": "README.md",
+      "section": "completions"
+    },
+    {
+      "title": "LLM Sampling",
+      "keywords": ["sampling", "createMessage", "llm", "generation", "messages", "tokens"],
+      "content": "Request LLM completions - server.createMessage({ messages, maxTokens, temperature })",
+      "file": "README.md",
+      "section": "sampling"
+    },
+    {
+      "title": "ResourceLinks",
+      "keywords": ["ResourceLink", "resource_link", "performance", "references", "uri", "links"],
+      "content": "Reference resources without embedding content - { type: 'resource_link', uri, name, mimeType }",
+      "file": "README.md",
+      "section": "resourcelinks"
+    },
+    {
+      "title": "Display Names and Metadata",
+      "keywords": ["title", "display", "name", "metadata", "getDisplayName", "annotations"],
+      "content": "Use title field for UI display - getDisplayName utility handles precedence: title → annotations.title → name",
+      "file": "README.md",
+      "section": "display-names-and-metadata"
+    },
+    {
+      "title": "Client Usage",
+      "keywords": ["client", "McpClient", "connect", "callTool", "complete", "usage"],
+      "content": "Build MCP clients - McpClient class for connecting to servers and calling tools/resources",
+      "file": "README.md",
+      "section": "client-usage"
+    },
+    {
+      "title": "TypeScript Types",
+      "keywords": ["typescript", "types", "interfaces", "definitions", "type-safe", "intellisense"],
+      "content": "Full TypeScript support with comprehensive type definitions and IntelliSense",
+      "file": "README.md",
+      "section": "overview"
+    },
+    {
+      "title": "Transport Layers",
+      "keywords": ["transport", "stdio", "http", "streamable", "connection", "communication"],
+      "content": "Multiple transport options - stdio for local, HTTP for remote - standardized communication",
+      "file": "README.md",
+      "section": "running-your-server"
+    }
+  ],
+  "api_reference": {
+    "classes": {
+      "McpServer": {
+        "constructor": "new McpServer({ name: string, version: string })",
+        "methods": [
+          "registerTool(name, config, handler)",
+          "registerResource(name, uri, metadata, handler)", 
+          "registerPrompt(name, config, handler)",
+          "connect(transport)"
+        ]
+      },
+      "ResourceTemplate": {
+        "constructor": "new ResourceTemplate(pattern: string, options: TemplateOptions)",
+        "purpose": "Dynamic resources with parameter substitution and completions"
+      },
+      "StdioServerTransport": {
+        "constructor": "new StdioServerTransport()",
+        "purpose": "Standard input/output transport for local communication"
+      }
+    },
+    "interfaces": {
+      "ToolConfig": {
+        "title?": "string - Display name",
+        "description": "string - Tool description", 
+        "inputSchema": "ZodSchema - Input validation schema"
+      },
+      "ResourceMetadata": {
+        "title?": "string - Display name",
+        "description": "string - Resource description",
+        "mimeType?": "string - MIME type"
+      },
+      "PromptConfig": {
+        "title?": "string - Display name",
+        "description": "string - Prompt description",
+        "argsSchema": "ZodSchema - Arguments validation schema"
+      }
+    }
+  },
+  "examples": {
+    "basic_server": "Create McpServer, register tool/resource/prompt, connect transport",
+    "tool_with_validation": "Use Zod schema for input validation and type safety",
+    "dynamic_resource": "ResourceTemplate with parameters and completions",
+    "client_implementation": "McpClient connecting to servers and calling tools",
+    "llm_sampling": "Server requesting LLM completions from client"
+  }
+}

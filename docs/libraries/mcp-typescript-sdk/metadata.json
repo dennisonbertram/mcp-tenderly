@@ -1,0 +1,50 @@
+{
+  "library_name": "MCP TypeScript SDK",
+  "version": "1.17.4",
+  "crawl_date": "2025-08-23",
+  "source_url": "https://github.com/modelcontextprotocol/typescript-sdk",
+  "npm_package": "@modelcontextprotocol/sdk",
+  "documentation_completeness": "comprehensive",
+  "last_updated": "2025-08-21",
+  "capabilities_summary": {
+    "core_features": ["servers", "clients", "resources", "tools", "prompts", "completions", "sampling"],
+    "transport_layers": ["stdio", "streamable_http"],
+    "communication_protocol": "JSON-RPC 2.0",
+    "typescript_support": "full_native",
+    "schema_validation": "zod",
+    "node_requirements": "v18.x+"
+  },
+  "key_features": [
+    "Full MCP specification implementation",
+    "Type-safe TypeScript interfaces and classes",
+    "Built-in Zod schema validation", 
+    "Support for stdio and HTTP transports",
+    "Context-aware argument completions",
+    "LLM sampling capabilities",
+    "ResourceLink support for performance",
+    "Display name metadata handling",
+    "Backwards compatibility with older APIs"
+  ],
+  "documentation_structure": {
+    "README": "Complete guide with examples and API reference",
+    "installation": "npm package installation instructions",
+    "quick_start": "Simple server implementation example",
+    "core_concepts": "Servers, Resources, Tools, Prompts, Completions, Sampling",
+    "examples": "Echo server and SQLite explorer examples",
+    "advanced_usage": "Dynamic servers, low-level APIs, client implementation"
+  },
+  "target_audiences": [
+    "TypeScript/JavaScript developers",
+    "MCP server implementors",
+    "MCP client developers", 
+    "AI application developers",
+    "Context protocol integrators"
+  ],
+  "sdk_architecture": {
+    "server_classes": ["McpServer", "ResourceTemplate"],
+    "transport_classes": ["StdioServerTransport", "HttpTransport"],
+    "client_classes": ["McpClient"],
+    "utility_modules": ["completable", "metadataUtils"],
+    "type_definitions": "comprehensive TypeScript interfaces"
+  }
+}

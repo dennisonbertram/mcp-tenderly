@@ -1,0 +1,27 @@
+{
+  "library_name": "tenderly",
+  "source_url": "https://docs.tenderly.co/",
+  "crawl_date": "2025-08-23T08:28:00.000Z",
+  "crawl_job_id": "b4f69405-ecb0-4717-92e5-878db3051b17",
+  "total_pages_discovered": 285,
+  "pages_crawled": 106,
+  "crawl_status": "partial_complete",
+  "credits_used": 106,
+  "version_info": "Latest as of August 2025",
+  "capabilities_summary": {
+    "platform_type": "Web3 Development Infrastructure",
+    "core_services": [
+      "Virtual TestNets",
+      "Node RPC", 
+      "Simulation API",
+      "Developer Explorer",
+      "Contract Verification",
+      "Monitoring & Alerts",
+      "Web3 Actions",
+      "Debugger & Gas Profiler"
+    ],
+    "supported_networks": 108,
+    "authentication": "API tokens via dashboard",
+    "integration_types": ["REST API", "RPC endpoints", "SDKs", "CLI", "CI/CD integrations"]
+  }
+}

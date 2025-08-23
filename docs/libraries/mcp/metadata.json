@@ -1,0 +1,37 @@
+{
+  "library_name": "Model Context Protocol",
+  "version": "2025-06-18",
+  "crawl_date": "2025-08-23",
+  "source_url": "https://modelcontextprotocol.io/docs",
+  "specification_url": "https://modelcontextprotocol.io/specification/2025-06-18",
+  "documentation_completeness": "comprehensive",
+  "last_updated": "2025-08-23",
+  "capabilities_summary": {
+    "core_primitives": ["resources", "tools", "prompts"],
+    "transport_layers": ["stdio", "http"],
+    "communication_protocol": "JSON-RPC 2.0",
+    "security_features": ["user_consent", "access_controls", "input_validation"],
+    "deployment_modes": ["local", "remote"],
+    "official_sdks": "multiple_languages"
+  },
+  "key_features": [
+    "Standardized AI-external system integration",
+    "Client-server architecture with capability negotiation",
+    "Three core primitives: Resources, Tools, Prompts", 
+    "Security-first design with user control",
+    "Real-time capability updates and notifications",
+    "Cross-platform compatibility"
+  ],
+  "documentation_structure": {
+    "introduction": "Basic overview and getting started",
+    "architecture": "Technical architecture and design principles",
+    "core_concepts": "Detailed explanation of Resources, Tools, and Prompts",
+    "summary": "Executive summary with practical information"
+  },
+  "target_audiences": [
+    "AI application developers",
+    "System integrators", 
+    "Backend developers building context servers",
+    "Frontend developers building AI clients"
+  ]
+}

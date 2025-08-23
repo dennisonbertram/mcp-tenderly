@@ -1,0 +1,56 @@
+{
+  "searchable_content": {
+    "introduction": {
+      "keywords": ["model context protocol", "mcp", "open protocol", "llm applications", "usb-c for ai", "standardized integration"],
+      "concepts": ["getting started", "pre-built integrations", "custom integrations", "sdk availability", "flexibility"],
+      "file": "introduction.md"
+    },
+    "architecture": {
+      "keywords": ["client-server", "json-rpc 2.0", "data layer", "transport layer", "stdio", "http"],
+      "concepts": ["stateful protocol", "capability negotiation", "real-time notifications", "mcp host", "mcp client", "mcp server"],
+      "file": "architecture.md"
+    },
+    "core_concepts": {
+      "keywords": ["resources", "tools", "prompts", "primitives", "uri", "json schema", "security"],
+      "concepts": ["text content", "binary content", "tool invocation", "input validation", "user consent", "access controls"],
+      "file": "core-concepts.md"
+    },
+    "summary": {
+      "keywords": ["executive summary", "value propositions", "use cases", "current status", "security model"],
+      "concepts": ["standardization", "modularity", "interoperability", "developer experience", "user control"],
+      "file": "summary.md"
+    }
+  },
+  "common_queries": {
+    "what_is_mcp": {
+      "answer_location": "introduction.md",
+      "key_points": ["Open protocol for LLM context", "USB-C analogy", "Standardized integration"]
+    },
+    "how_mcp_works": {
+      "answer_location": "architecture.md", 
+      "key_points": ["Client-server architecture", "JSON-RPC 2.0", "Two-layer design", "Capability negotiation"]
+    },
+    "mcp_capabilities": {
+      "answer_location": "core-concepts.md",
+      "key_points": ["Resources for data", "Tools for functions", "Prompts for templates", "Security features"]
+    },
+    "getting_started": {
+      "answer_location": "summary.md",
+      "key_points": ["Four development paths", "Official SDKs", "Pre-built integrations", "Documentation"]
+    },
+    "security_features": {
+      "answer_location": "core-concepts.md",
+      "key_points": ["User consent", "Input validation", "Access controls", "Privacy preservation"]
+    }
+  },
+  "code_examples": {
+    "resource_definition": "core-concepts.md",
+    "tool_definition": "core-concepts.md", 
+    "json_structure": "core-concepts.md"
+  },
+  "specification_info": {
+    "current_version": "2025-06-18",
+    "versioning_scheme": "YYYY-MM-DD",
+    "backwards_compatibility": "String-based with negotiation"
+  }
+}

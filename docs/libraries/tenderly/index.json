@@ -1,0 +1,147 @@
+{
+  "library": "tenderly",
+  "version": "latest-2025",
+  "last_updated": "2025-08-23",
+  "total_documents": 4,
+  "searchable_content": {
+    "core_services": [
+      "Virtual TestNets",
+      "Node RPC", 
+      "Simulation API",
+      "Developer Explorer",
+      "Contract Verification",
+      "Monitoring & Alerts",
+      "Web3 Actions",
+      "Debugger & Gas Profiler"
+    ],
+    "api_methods": [
+      "tenderly_simulateTransaction",
+      "tenderly_traceTransaction"
+    ],
+    "authentication": [
+      "API access tokens",
+      "Dashboard-generated tokens",
+      "Project-based access"
+    ],
+    "networks_supported": [
+      "Ethereum Mainnet",
+      "Arbitrum One",
+      "Avalanche C-Chain",
+      "Linea",
+      "Base Mainnet",
+      "Optimistic Ethereum",
+      "Polygon",
+      "BNB Chain",
+      "Unichain",
+      "Gnosis Chain",
+      "Zora"
+    ],
+    "integration_types": [
+      "REST API",
+      "RPC endpoints",
+      "CLI tools",
+      "SDKs",
+      "Browser extensions",
+      "MetaMask Snaps",
+      "GitHub Actions",
+      "Hardhat plugin",
+      "Foundry integration"
+    ],
+    "key_concepts": [
+      "Virtual TestNets",
+      "Transaction simulation",
+      "State overrides",
+      "Gas profiling",
+      "Contract verification",
+      "Web3 Actions",
+      "Alert monitoring",
+      "Mainnet forking",
+      "Multi-region RPC",
+      "Serverless backend"
+    ],
+    "use_cases": [
+      "DeFi development",
+      "NFT & Gaming",
+      "Transaction preview",
+      "CI/CD pipelines",
+      "Smart contract debugging",
+      "Gas optimization",
+      "MEV protection",
+      "Oracle development",
+      "Validator monitoring",
+      "Security monitoring"
+    ],
+    "development_tools": [
+      "Debugger",
+      "Gas Profiler",
+      "Simulator UI",
+      "Transaction Explorer",
+      "Contract Verification",
+      "Unlimited Faucet",
+      "Admin RPC",
+      "RPC Builder"
+    ],
+    "enterprise_features": [
+      "Team management",
+      "Access controls",
+      "Organization setup",
+      "Role-based permissions",
+      "Compliance tools",
+      "Enterprise alerting"
+    ]
+  },
+  "document_index": [
+    {
+      "file": "home.md",
+      "title": "Tenderly Documentation Home",
+      "sections": [
+        "Platform Overview",
+        "Quick Integration",
+        "Supported Networks",
+        "Product Categories"
+      ]
+    },
+    {
+      "file": "guides-overview.md", 
+      "title": "Developer Guides Overview",
+      "sections": [
+        "Featured Guides",
+        "Contract Verification",
+        "Simulation & Transaction Preview", 
+        "Web3 Actions",
+        "Guide Categories"
+      ]
+    },
+    {
+      "file": "faq-overview.md",
+      "title": "FAQ Categories",
+      "sections": [
+        "Account Management",
+        "Project Setup",
+        "Billing",
+        "Virtual TestNets",
+        "Node RPC",
+        "Contract Verification",
+        "API Usage",
+        "Simulations",
+        "Alerts",
+        "Web3 Actions"
+      ]
+    },
+    {
+      "file": "summary.md",
+      "title": "Complete Platform Overview",
+      "sections": [
+        "Executive Summary",
+        "Core Platform Services",
+        "Authentication & Access",
+        "Integration Options",
+        "Network Support",
+        "Development Workflows",
+        "Key Differentiators",
+        "Common Use Cases",
+        "Enterprise Adoption"
+      ]
+    }
+  ]
+}
