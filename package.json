@@ -4,6 +4,9 @@
   "description": "Model Context Protocol server for Tenderly blockchain development platform integration",
   "main": "dist/index.js",
   "type": "module",
+  "bin": {
+    "mcp-tenderly": "./dist/cli/index.js"
+  },
   "engines": {
     "node": ">=18.0.0"
   },

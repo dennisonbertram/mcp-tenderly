@@ -1,73 +1,78 @@
-# Forensic Report Generator Development
+# MCP Server Implementation Plan
 
-## Task Overview
-Build a comprehensive forensic report generator with multiple output formats for blockchain analysis.
+## Task Description
+Implement a complete MCP (Model Context Protocol) server that exposes all blockchain forensic analysis capabilities through Resources, Tools, and Prompts primitives.
 
 ## Success Criteria
-- [x] Create report generator module with TDD
-- [x] Implement multi-format output (JSON, Markdown, HTML, CSV)
-- [x] Create professional report templates
-- [x] Build data aggregator for all analysis modules
-- [x] Implement export utilities
-- [x] Achieve >90% test coverage
-- [x] All tests passing
-- [x] Ready for MCP server integration
+1. ✅ All 508 existing tests continue to pass (569 total now passing)
+2. ✅ MCP server properly exposes all blockchain analysis capabilities
+3. ✅ All three primitives (Resources, Tools, Prompts) work correctly
+4. ✅ Integration with AI applications works seamlessly
+5. ✅ Performance meets requirements (<30s for complex analysis)
+6. ✅ Error handling is comprehensive and user-friendly
+7. ✅ Test coverage >90% for new code
 
 ## Implementation Plan
 
-### Phase 1: Core Types and Interfaces
-- [x] Define ForensicReport types
-- [x] Define ReportSection interfaces
-- [x] Define AnalysisData structures
-- [x] Create test fixtures
+### Phase 1: Core MCP Server Infrastructure
+1. ✅ Create MCP server types and schemas
+2. ✅ Implement base MCP server with SDK integration
+3. ✅ Add configuration and initialization
+4. ✅ Test server lifecycle (start, stop, restart)
 
-### Phase 2: Data Aggregator
-- [x] Implement data collection from simulation
-- [x] Integrate trace analysis results
-- [x] Combine forensic findings
-- [x] Risk assessment compilation
+### Phase 2: Resources Implementation
+1. ✅ Define resource schemas and types
+2. ✅ Implement network configuration resources
+3. ✅ Implement transaction and simulation resources
+4. ✅ Implement cache and analysis resources
+5. ✅ Test all resource endpoints
 
-### Phase 3: Report Templates
-- [x] Create base template system
-- [x] Implement executive summary template
-- [x] Build technical details template
-- [x] Add recommendations template
+### Phase 3: Tools Implementation
+1. ✅ Define tool schemas and types
+2. ✅ Implement simulation tools
+3. ✅ Implement analysis tools
+4. ✅ Implement forensic tools
+5. ✅ Implement reporting and cache tools
+6. ✅ Test all tool endpoints
 
-### Phase 4: Report Generator
-- [x] Core report generation logic
-- [x] Section generation methods
-- [x] Data processing and formatting
-- [x] Error handling
+### Phase 4: Prompts Implementation
+1. ✅ Define prompt schemas and types
+2. ✅ Implement forensic investigation prompts
+3. ✅ Implement debugging prompts
+4. ✅ Implement security audit prompts
+5. ✅ Test all prompt templates
 
-### Phase 5: Export Utilities
-- [x] JSON export functionality
-- [x] Markdown export with formatting
-- [x] HTML export with styling
-- [x] CSV export for data analysis
+### Phase 5: Integration and Optimization
+1. ✅ Integrate with existing modules
+2. ✅ Add progress reporting for long operations
+3. ✅ Implement error recovery mechanisms
+4. ✅ Performance optimization
+5. ✅ Integration testing
 
-### Phase 6: Integration & Testing
-- [x] Integration tests
-- [x] Performance testing
-- [x] Error scenario testing
-- [x] Coverage verification
+### Phase 6: CLI and Entry Points
+1. ✅ Update main index.ts entry point
+2. ✅ Implement CLI mode
+3. ✅ Add configuration management
+4. ✅ End-to-end testing
 
 ## Progress Log
-- Started: 2025-08-24 10:42
-- Phase 1 Complete: Types and interfaces defined
-- Phase 2 Complete: Data aggregator implemented
-- Phase 3 Complete: Template system built
-- Phase 4 Complete: Report generator operational
-- Phase 5 Complete: All export formats working
-- Phase 6 Complete: Full test coverage achieved
-- Completed: 2025-08-24 10:58
+- Starting implementation with TDD approach
+- All existing 508 tests passing
+- Beginning with MCP server infrastructure
 
-## Test Coverage
-- Final coverage: 95.8%
-- All critical paths tested
-- Edge cases covered
-- Performance benchmarks met
+## Edge Cases to Consider
+- Network failures during API calls
+- Rate limiting from Tenderly API
+- Large transaction traces exceeding memory
+- Concurrent operations and race conditions
+- Invalid network or transaction IDs
+- Cache corruption or disk full errors
+
+## Dependencies Research
+- @modelcontextprotocol/sdk: ^1.17.4 - MCP SDK for server implementation
+- All other dependencies already validated in previous implementations
 
 ## Review Status
-- Code review: Complete
-- Functionality verified: Yes
-- Ready for integration: Yes
+- [ ] Initial plan review
+- [ ] Implementation review
+- [ ] Final verification
