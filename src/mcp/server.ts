@@ -4,6 +4,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import {
   MCPServerConfig,
   MCPServerConfigSchema,
@@ -24,7 +25,6 @@ import { TenderlyClient } from '../tenderly/client.js';
 import { CacheManager } from '../cache/manager.js';
 import { SimulationEngine } from '../simulation/engine.js';
 import { TraceAnalyzer } from '../tracing/analyzer.js';
-import { ForensicAnalyzer } from '../forensics/analyzer.js';
 import { ReportGenerator } from '../reporting/generator.js';
 import { registerResources } from './resources.js';
 import { registerTools } from './tools.js';
@@ -38,7 +38,6 @@ export class MCPServer {
   private cacheManager: CacheManager;
   private simulationEngine: SimulationEngine;
   private traceAnalyzer: TraceAnalyzer;
-  private forensicAnalyzer: ForensicAnalyzer;
   private reportGenerator: ReportGenerator;
   private logger: winston.Logger;
   private running: boolean = false;
@@ -85,7 +84,6 @@ export class MCPServer {
     this.cacheManager = null as any;
     this.simulationEngine = null as any;
     this.traceAnalyzer = null as any;
-    this.forensicAnalyzer = null as any;
     this.reportGenerator = null as any;
   }
 
@@ -96,7 +94,7 @@ export class MCPServer {
 
     try {
       // Validate API key
-      if (!this.config.tenderly.apiKey) {
+      if (!this.config.tenderly.accessKey) {
         throw new Error('Tenderly API key is required');
       }
 
@@ -146,12 +144,13 @@ export class MCPServer {
   }
 
   private async initializeComponents(): Promise<void> {
-    // Initialize Tenderly client
+    // Initialize Tenderly client using correct configuration
     this.tenderlyClient = new TenderlyClient({
-      apiKey: this.config.tenderly.apiKey,
-      projectSlug: this.config.tenderly.projectSlug,
-      accountSlug: this.config.tenderly.accountSlug,
-      apiUrl: this.config.tenderly.apiUrl,
+      accessKey: this.config.tenderly.accessKey,
+      accountId: this.config.tenderly.accountId,
+      projectId: this.config.tenderly.projectId,
+      apiBaseUrl: this.config.tenderly.apiBaseUrl,
+      nodeBaseUrl: this.config.tenderly.nodeBaseUrl,
     });
 
     // Initialize cache manager
@@ -167,14 +166,6 @@ export class MCPServer {
     // Initialize analysis engines
     this.simulationEngine = new SimulationEngine(this.tenderlyClient);
     this.traceAnalyzer = new TraceAnalyzer(this.tenderlyClient);
-    
-    // Note: ForensicAnalyzer would need to be implemented
-    // For now, we'll create a placeholder
-    this.forensicAnalyzer = {
-      analyzeWallet: async () => ({ patterns: [], riskScore: 0 }),
-      analyzePattern: async () => ({ patterns: [] }),
-      assessRisk: async () => ({ score: 0, factors: [] }),
-    } as any;
     
     this.reportGenerator = new ReportGenerator();
   }
@@ -464,11 +455,22 @@ export class MCPServer {
     return this.traceAnalyzer;
   }
 
-  getForensicAnalyzer(): any {
-    return this.forensicAnalyzer;
-  }
 
   getReportGenerator(): ReportGenerator {
     return this.reportGenerator;
+  }
+
+  /**
+   * Connect the MCP server to a transport
+   * @param transport - Transport to connect to
+   */
+  async connect(transport: Transport): Promise<void> {
+    // Start the server components first
+    await this.start();
+    
+    // Connect the underlying MCP server to the transport
+    await this.server.connect(transport);
+    
+    this.logger.info('MCP Server connected to transport successfully');
   }
 }

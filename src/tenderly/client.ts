@@ -141,6 +141,17 @@ export class TenderlyClient {
   }
 
   /**
+   * Get transaction details from blockchain
+   * @param hash - Transaction hash
+   * @param network - Network name
+   * @returns Transaction details
+   */
+  async getTransaction(hash: string, network: string): Promise<any> {
+    // Use RPC call to get transaction by hash
+    return await this.rpcCall('eth_getTransactionByHash', [hash], network);
+  }
+
+  /**
    * Make an RPC call through Tenderly
    * @param method - RPC method name
    * @param params - Method parameters

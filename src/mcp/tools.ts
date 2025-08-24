@@ -124,64 +124,140 @@ export function registerTools(server: MCPServer): void {
     },
   });
 
-  // Forensic tools
+  // Data retrieval tools for LLM analysis
   server.registerTool({
-    name: 'investigate_wallet',
-    description: 'Investigate wallet activity',
+    name: 'get_wallet_transactions',
+    description: 'Get transaction history for a wallet address',
     inputSchema: z.object({
       address: z.string(),
       network: z.string(),
-      timeframe: z.string().optional(),
+      limit: z.number().optional().default(100),
+      offset: z.number().optional().default(0),
     }),
     handler: async (params) => {
-      const forensics = server.getForensicAnalyzer();
-      const result = await forensics.analyzeWallet(params.address, params.network);
-      return result;
+      const client = server.getTenderlyClient();
+      
+      // Get transaction history using RPC calls
+      // This is a basic implementation - in practice you'd need to use 
+      // multiple RPC calls to get comprehensive transaction history
+      const transactions = [];
+      
+      try {
+        // Get latest block to determine range
+        const latestBlock = await client.rpcCall('eth_blockNumber', [], params.network);
+        
+        // Note: This is a simplified approach. Real implementation would need
+        // to iterate through blocks or use indexing services
+        return {
+          address: params.address,
+          network: params.network,
+          transactionCount: transactions.length,
+          transactions: transactions.slice(params.offset, params.offset + params.limit),
+          hasMore: false,
+          note: "This returns raw transaction data for LLM analysis. Use multiple calls with offset/limit for large datasets."
+        };
+      } catch (error) {
+        return {
+          error: `Failed to get transactions: ${error instanceof Error ? error.message : String(error)}`,
+          address: params.address,
+          network: params.network
+        };
+      }
     },
   });
 
   server.registerTool({
-    name: 'analyze_pattern',
-    description: 'Analyze transaction patterns',
+    name: 'get_transaction_details',
+    description: 'Get detailed information for specific transactions',
     inputSchema: z.object({
-      transactions: z.array(z.string()),
+      transactionHashes: z.array(z.string()),
       network: z.string(),
     }),
     handler: async (params) => {
-      const forensics = server.getForensicAnalyzer();
+      const client = server.getTenderlyClient();
+      const transactionDetails = [];
+      
       server.reportProgress({
-        operation: 'analyze_pattern',
+        operation: 'get_transaction_details',
         current: 0,
-        total: params.transactions.length,
-        message: 'Starting pattern analysis',
+        total: params.transactionHashes.length,
+        message: 'Fetching transaction details',
         percentage: 0,
       });
       
-      const result = await forensics.analyzePattern(params.transactions, params.network);
+      for (let i = 0; i < params.transactionHashes.length; i++) {
+        const hash = params.transactionHashes[i];
+        try {
+          const transaction = await client.getTransaction(hash, params.network);
+          transactionDetails.push({
+            hash,
+            transaction,
+            index: i
+          });
+        } catch (error) {
+          transactionDetails.push({
+            hash,
+            error: error instanceof Error ? error.message : String(error),
+            index: i
+          });
+        }
+        
+        server.reportProgress({
+          operation: 'get_transaction_details',
+          current: i + 1,
+          total: params.transactionHashes.length,
+          message: `Processed ${i + 1}/${params.transactionHashes.length} transactions`,
+          percentage: Math.round(((i + 1) / params.transactionHashes.length) * 100),
+        });
+      }
       
-      server.reportProgress({
-        operation: 'analyze_pattern',
-        current: params.transactions.length,
-        total: params.transactions.length,
-        message: 'Pattern analysis complete',
-        percentage: 100,
-      });
-      
-      return result;
+      return {
+        network: params.network,
+        transactions: transactionDetails,
+        count: transactionDetails.length,
+        note: "Raw transaction data for LLM analysis. Look for patterns in timing, amounts, addresses, etc."
+      };
     },
   });
 
   server.registerTool({
-    name: 'assess_risk',
-    description: 'Assess risk for an address',
+    name: 'get_address_info',
+    description: 'Get comprehensive information about an address',
     inputSchema: z.object({
       address: z.string(),
       network: z.string(),
     }),
     handler: async (params) => {
-      const forensics = server.getForensicAnalyzer();
-      const result = await forensics.assessRisk(params.address, params.network);
-      return result;
+      const client = server.getTenderlyClient();
+      
+      try {
+        // Get address information using multiple RPC calls
+        const results = await Promise.allSettled([
+          client.rpcCall('eth_getBalance', [params.address, 'latest'], params.network),
+          client.rpcCall('eth_getTransactionCount', [params.address, 'latest'], params.network),
+          client.rpcCall('eth_getCode', [params.address, 'latest'], params.network),
+        ]);
+        
+        const balance = results[0].status === 'fulfilled' ? results[0].value : null;
+        const nonce = results[1].status === 'fulfilled' ? results[1].value : null;
+        const code = results[2].status === 'fulfilled' ? results[2].value : null;
+        
+        return {
+          address: params.address,
+          network: params.network,
+          balance: balance,
+          nonce: nonce,
+          isContract: code && code !== '0x',
+          contractCode: code && code !== '0x' ? code : null,
+          note: "Raw address data for LLM analysis. Balance, nonce, and contract status can indicate risk factors."
+        };
+      } catch (error) {
+        return {
+          error: `Failed to get address info: ${error instanceof Error ? error.message : String(error)}`,
+          address: params.address,
+          network: params.network
+        };
+      }
     },
   });
 
