@@ -22,7 +22,7 @@ api-keys.json
 
 # Cache and temporary files
 .cache/
-cache/
+# cache/  # Commented out - we have cache source code in src/cache
 temp/
 tmp/
 *.tmp
