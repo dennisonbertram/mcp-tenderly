@@ -47,10 +47,11 @@ program
         version: process.env.MCP_SERVER_VERSION || '1.0.0',
         description: process.env.MCP_SERVER_DESCRIPTION || 'MCP server for Tenderly blockchain analysis',
         tenderly: {
-          apiKey: process.env.TENDERLY_API_KEY || '',
-          projectSlug: process.env.TENDERLY_PROJECT_SLUG || '',
-          accountSlug: process.env.TENDERLY_ACCOUNT_SLUG || '',
-          apiUrl: process.env.TENDERLY_API_URL || 'https://api.tenderly.co',
+          accessKey: process.env.TENDERLY_API_KEY || '',
+          accountId: process.env.TENDERLY_ACCOUNT_SLUG || '',
+          projectId: process.env.TENDERLY_PROJECT_SLUG || '',
+          apiBaseUrl: process.env.TENDERLY_API_URL || 'https://api.tenderly.co',
+          nodeBaseUrl: process.env.TENDERLY_NODE_URL || 'https://rpc.tenderly.co',
         },
         cache: {
           ttl: parseInt(process.env.CACHE_TTL || '3600'),
@@ -69,7 +70,7 @@ program
     }
 
     // Validate configuration
-    if (!serverConfig.tenderly.apiKey) {
+    if (!serverConfig.tenderly.accessKey) {
       console.error('Error: Tenderly API key is required');
       console.error('Set TENDERLY_API_KEY environment variable or provide it in config file');
       process.exit(1);
@@ -108,12 +109,18 @@ program
     const serverConfig: MCPServerConfig = {
       name: 'mcp-tenderly-test',
       version: '1.0.0',
+      description: 'Test configuration',
       tenderly: {
-        apiKey: process.env.TENDERLY_API_KEY || 'test-key',
-        projectSlug: process.env.TENDERLY_PROJECT_SLUG || 'test-project',
-        accountSlug: process.env.TENDERLY_ACCOUNT_SLUG || 'test-account',
+        accessKey: process.env.TENDERLY_API_KEY || 'test-key',
+        accountId: process.env.TENDERLY_ACCOUNT_SLUG || 'test-account',
+        projectId: process.env.TENDERLY_PROJECT_SLUG || 'test-project',
+        apiBaseUrl: 'https://api.tenderly.co',
+        nodeBaseUrl: 'https://rpc.tenderly.co',
       },
-    } as MCPServerConfig;
+      cache: { ttl: 3600, maxSize: 100 },
+      logging: { level: 'info', format: 'json' },
+      rateLimiting: { maxRequests: 100, windowMs: 60000 },
+    };
 
     try {
       console.log('Testing MCP server configuration...');
@@ -155,12 +162,18 @@ program
     const serverConfig: MCPServerConfig = {
       name: 'mcp-tenderly',
       version: '1.0.0',
+      description: 'List configuration',
       tenderly: {
-        apiKey: process.env.TENDERLY_API_KEY || 'dummy',
-        projectSlug: process.env.TENDERLY_PROJECT_SLUG || 'dummy',
-        accountSlug: process.env.TENDERLY_ACCOUNT_SLUG || 'dummy',
+        accessKey: process.env.TENDERLY_API_KEY || 'dummy',
+        accountId: process.env.TENDERLY_ACCOUNT_SLUG || 'dummy',
+        projectId: process.env.TENDERLY_PROJECT_SLUG || 'dummy',
+        apiBaseUrl: 'https://api.tenderly.co',
+        nodeBaseUrl: 'https://rpc.tenderly.co',
       },
-    } as MCPServerConfig;
+      cache: { ttl: 3600, maxSize: 100 },
+      logging: { level: 'info', format: 'json' },
+      rateLimiting: { maxRequests: 100, windowMs: 60000 },
+    };
 
     try {
       const server = new MCPServer(serverConfig);
@@ -209,10 +222,11 @@ program
       version: '1.0.0',
       description: 'MCP server for Tenderly blockchain forensic analysis',
       tenderly: {
-        apiKey: '<YOUR_TENDERLY_API_KEY>',
-        projectSlug: '<YOUR_PROJECT_SLUG>',
-        accountSlug: '<YOUR_ACCOUNT_SLUG>',
-        apiUrl: 'https://api.tenderly.co',
+        accessKey: '<YOUR_TENDERLY_API_KEY>',
+        accountId: '<YOUR_ACCOUNT_SLUG>',
+        projectId: '<YOUR_PROJECT_SLUG>',
+        apiBaseUrl: 'https://api.tenderly.co',
+        nodeBaseUrl: 'https://rpc.tenderly.co',
       },
       cache: {
         ttl: 3600,

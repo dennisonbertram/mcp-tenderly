@@ -10,10 +10,11 @@ export const MCPServerConfigSchema = z.object({
   version: z.string(),
   description: z.string().default('MCP server for Tenderly blockchain analysis'),
   tenderly: z.object({
-    apiKey: z.string(),
-    projectSlug: z.string(),
-    accountSlug: z.string(),
-    apiUrl: z.string().default('https://api.tenderly.co'),
+    accessKey: z.string(),
+    accountId: z.string(),
+    projectId: z.string(),
+    apiBaseUrl: z.string().default('https://api.tenderly.co'),
+    nodeBaseUrl: z.string().default('https://rpc.tenderly.co'),
   }),
   cache: z.object({
     ttl: z.number().default(3600),

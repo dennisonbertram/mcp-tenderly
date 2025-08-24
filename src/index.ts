@@ -34,10 +34,11 @@ async function main() {
     version: process.env.MCP_SERVER_VERSION || '1.0.0',
     description: process.env.MCP_SERVER_DESCRIPTION || 'MCP server for Tenderly blockchain analysis',
     tenderly: {
-      apiKey: process.env.TENDERLY_API_KEY || '',
-      projectSlug: process.env.TENDERLY_PROJECT_SLUG || '',
-      accountSlug: process.env.TENDERLY_ACCOUNT_SLUG || '',
-      apiUrl: process.env.TENDERLY_API_URL || 'https://api.tenderly.co',
+      accessKey: process.env.TENDERLY_API_KEY || '',
+      accountId: process.env.TENDERLY_ACCOUNT_SLUG || '',
+      projectId: process.env.TENDERLY_PROJECT_SLUG || '',
+      apiBaseUrl: process.env.TENDERLY_API_URL || 'https://api.tenderly.co',
+      nodeBaseUrl: process.env.TENDERLY_NODE_URL || 'https://rpc.tenderly.co',
     },
     cache: {
       ttl: parseInt(process.env.CACHE_TTL || '3600'),
@@ -55,23 +56,25 @@ async function main() {
   };
 
   // Validate required configuration
-  if (!serverConfig.tenderly.apiKey) {
+  if (!serverConfig.tenderly.accessKey) {
     console.error('Error: TENDERLY_API_KEY environment variable is required');
     process.exit(1);
   }
 
-  if (!serverConfig.tenderly.projectSlug || !serverConfig.tenderly.accountSlug) {
+  if (!serverConfig.tenderly.projectId || !serverConfig.tenderly.accountId) {
     console.error('Error: TENDERLY_PROJECT_SLUG and TENDERLY_ACCOUNT_SLUG are required');
     process.exit(1);
   }
 
   try {
-    // Create and start MCP server
+    // Create MCP server
     const server = new MCPServer(serverConfig);
-    await server.start();
-
+    
     // Set up stdio transport for MCP protocol
     const transport = new StdioServerTransport();
+    
+    // Connect server to transport - THIS WAS MISSING!
+    await server.connect(transport);
     
     // Handle graceful shutdown
     process.on('SIGINT', async () => {
