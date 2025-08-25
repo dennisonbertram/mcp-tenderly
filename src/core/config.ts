@@ -19,6 +19,8 @@ export interface TenderlyConfig {
   apiBaseUrl: string;
   /** Base URL for Tenderly node endpoints */
   nodeBaseUrl: string;
+  /** Node RPC keys per network */
+  nodeRpcKeys?: Record<string, string>;
 }
 
 /**
@@ -30,7 +32,8 @@ export const TenderlyConfigSchema = z.object({
   accountId: z.string().min(1, 'Account ID cannot be empty'),
   projectId: z.string().min(1, 'Project ID cannot be empty'),
   apiBaseUrl: z.string().url('API base URL must be a valid URL'),
-  nodeBaseUrl: z.string().url('Node base URL must be a valid URL')
+  nodeBaseUrl: z.string().url('Node base URL must be a valid URL'),
+  nodeRpcKeys: z.record(z.string()).optional()
 });
 
 /**

@@ -141,24 +141,259 @@ export class TenderlyClient {
   }
 
   /**
-   * Get transaction details from blockchain
+   * Get transaction details with multiple fallbacks
    * @param hash - Transaction hash
    * @param network - Network name
-   * @returns Transaction details
+   * @returns Transaction data (Tenderly trace > Node RPC > Public RPC)
    */
   async getTransaction(hash: string, network: string): Promise<any> {
-    // Use RPC call to get transaction by hash
-    return await this.rpcCall('eth_getTransactionByHash', [hash], network);
+    // Apply rate limiting
+    await this.rateLimiter.checkLimit();
+
+    // Validate transaction hash format
+    const hashRegex = /^0x[a-fA-F0-9]{64}$/;
+    if (!hashRegex.test(hash)) {
+      throw new Error(`Invalid transaction hash: ${hash}`);
+    }
+
+    // First try Tenderly's transaction endpoint for rich trace data
+    const path = `${this.httpClient.getAccountProjectPath()}/transactions/${hash}`;
+
+    try {
+      const response = await this.httpClient.get<any>(path);
+      // Return rich Tenderly trace data if available
+      return {
+        source: 'tenderly_trace',
+        ...response.data
+      };
+    } catch (error: any) {
+      // If not found in Tenderly, try Node RPC if available
+      if (error?.statusCode === 404 || error?.response?.status === 404) {
+        // Check if we have Node RPC key for this network
+        const nodeRpcKey = this.config.nodeRpcKeys?.[network.toLowerCase()];
+        if (nodeRpcKey) {
+          try {
+            const result = await this.rpcCall('eth_getTransactionByHash', [hash], network);
+            return {
+              source: 'tenderly_node_rpc',
+              ...result
+            };
+          } catch (rpcError: any) {
+            // If Node RPC fails, fall back to public RPC
+            return await this.getTransactionFromPublicRPC(hash, network);
+          }
+        } else {
+          // No Node RPC key, go directly to public RPC fallback
+          return await this.getTransactionFromPublicRPC(hash, network);
+        }
+      }
+      // Re-throw other errors
+      throw this.wrapError(error, 'Failed to get transaction details');
+    }
   }
 
   /**
-   * Make an RPC call through Tenderly
+   * Get transaction from public RPC as fallback
+   * @param hash - Transaction hash
+   * @param network - Network name
+   * @returns Basic transaction data from public RPC
+   */
+  private async getTransactionFromPublicRPC(hash: string, network: string): Promise<any> {
+    // Map network names to public RPC endpoints
+    const publicRpcUrls: Record<string, string> = {
+      'mainnet': 'https://ethereum.publicnode.com',
+      'ethereum': 'https://ethereum.publicnode.com',
+      'sepolia': 'https://ethereum-sepolia.publicnode.com',
+      'goerli': 'https://ethereum-goerli.publicnode.com'
+    };
+
+    const rpcUrl = publicRpcUrls[network.toLowerCase()] || publicRpcUrls['mainnet'];
+
+    const rpcRequest = {
+      jsonrpc: '2.0',
+      method: 'eth_getTransactionByHash',
+      params: [hash],
+      id: 1
+    };
+
+    try {
+      const response = await fetch(rpcUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(rpcRequest)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Public RPC failed: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error.message || 'Public RPC call failed');
+      }
+
+      if (!data.result) {
+        throw new Error(`Transaction not found: ${hash}`);
+      }
+
+      // Return basic transaction data with source indicator
+      return {
+        source: 'public_rpc',
+        hash: data.result.hash,
+        blockHash: data.result.blockHash,
+        blockNumber: data.result.blockNumber,
+        from: data.result.from,
+        to: data.result.to,
+        value: data.result.value,
+        gas: data.result.gas,
+        gasPrice: data.result.gasPrice,
+        maxFeePerGas: data.result.maxFeePerGas,
+        maxPriorityFeePerGas: data.result.maxPriorityFeePerGas,
+        input: data.result.input,
+        nonce: data.result.nonce,
+        transactionIndex: data.result.transactionIndex,
+        type: data.result.type,
+        chainId: data.result.chainId,
+        note: 'Basic transaction data from public RPC. For detailed tracing, import to Tenderly project.'
+      };
+    } catch (error) {
+      throw this.wrapError(error, `Failed to get transaction from public RPC`);
+    }
+  }
+
+  /**
+   * Allowed RPC methods - whitelist approach for security
+   */
+  private static readonly ALLOWED_RPC_METHODS = new Set([
+    'eth_getBalance',
+    'eth_getTransactionCount', 
+    'eth_getCode',
+    'eth_getTransactionByHash',
+    'eth_getTransactionReceipt',
+    'eth_blockNumber',
+    'eth_getBlockByNumber',
+    'eth_getBlockByHash',
+    'eth_getLogs',
+    'eth_call',
+    'eth_estimateGas',
+    'net_version',
+    'web3_clientVersion',
+    'eth_chainId'
+  ]);
+
+  /**
+   * Ethereum address validation regex
+   */
+  private static readonly ETH_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
+
+  /**
+   * Transaction hash validation regex  
+   */
+  private static readonly TX_HASH_REGEX = /^0x[a-fA-F0-9]{64}$/;
+
+  /**
+   * Hex string validation regex
+   */
+  private static readonly HEX_REGEX = /^0x[a-fA-F0-9]*$/;
+
+  /**
+   * Sanitize RPC call inputs to prevent injection attacks
+   */
+  private sanitizeRPCInputs(method: string, params: unknown[], network: string): void {
+    // Method name validation - whitelist approach
+    if (!TenderlyClient.ALLOWED_RPC_METHODS.has(method)) {
+      throw new Error(`RPC method '${method}' is not allowed for security reasons`);
+    }
+
+    // Network validation
+    if (!network || typeof network !== 'string' || !/^[a-zA-Z0-9]+$/.test(network)) {
+      throw new Error(`Invalid network name: ${network}`);
+    }
+
+    // Parameter validation based on method type
+    if (!Array.isArray(params)) {
+      throw new Error('RPC params must be an array');
+    }
+
+    // Method-specific parameter validation
+    switch (method) {
+      case 'eth_getBalance':
+      case 'eth_getTransactionCount':
+      case 'eth_getCode':
+        if (params.length < 2) break; // Allow incomplete params for some calls
+        if (typeof params[0] === 'string' && !TenderlyClient.ETH_ADDRESS_REGEX.test(params[0])) {
+          throw new Error(`Invalid Ethereum address: ${params[0]}`);
+        }
+        break;
+
+      case 'eth_getTransactionByHash':
+      case 'eth_getTransactionReceipt':
+        if (params.length > 0 && typeof params[0] === 'string' && !TenderlyClient.TX_HASH_REGEX.test(params[0])) {
+          throw new Error(`Invalid transaction hash: ${params[0]}`);
+        }
+        break;
+
+      case 'eth_getBlockByNumber':
+      case 'eth_getBlockByHash':
+        if (params.length > 0) {
+          const blockParam = params[0];
+          if (typeof blockParam === 'string' && 
+              blockParam !== 'latest' && 
+              blockParam !== 'earliest' && 
+              blockParam !== 'pending' &&
+              !/^0x[a-fA-F0-9]+$/.test(blockParam)) {
+            throw new Error(`Invalid block parameter: ${blockParam}`);
+          }
+        }
+        break;
+
+      case 'eth_call':
+      case 'eth_estimateGas':
+        if (params.length > 0 && typeof params[0] === 'object' && params[0] !== null) {
+          const callObj = params[0] as Record<string, unknown>;
+          if (callObj.to && typeof callObj.to === 'string' && !TenderlyClient.ETH_ADDRESS_REGEX.test(callObj.to)) {
+            throw new Error(`Invalid 'to' address in call object: ${callObj.to}`);
+          }
+          if (callObj.from && typeof callObj.from === 'string' && !TenderlyClient.ETH_ADDRESS_REGEX.test(callObj.from)) {
+            throw new Error(`Invalid 'from' address in call object: ${callObj.from}`);
+          }
+          if (callObj.data && typeof callObj.data === 'string' && !TenderlyClient.HEX_REGEX.test(callObj.data)) {
+            throw new Error(`Invalid hex data in call object: ${callObj.data}`);
+          }
+        }
+        break;
+    }
+
+    // General parameter sanitization
+    for (let i = 0; i < params.length; i++) {
+      const param = params[i];
+      if (typeof param === 'string') {
+        // Check for potential injection patterns
+        if (param.includes('\\') || param.includes('${') || param.includes('`')) {
+          throw new Error(`Potentially unsafe parameter detected at index ${i}: ${param}`);
+        }
+        // Limit parameter length to prevent DoS
+        if (param.length > 10000) {
+          throw new Error(`Parameter at index ${i} exceeds maximum length`);
+        }
+      }
+    }
+  }
+
+  /**
+   * Make an RPC call through Tenderly Node RPC
    * @param method - RPC method name
    * @param params - Method parameters
    * @param network - Network to execute on
    * @returns RPC result
    */
   async rpcCall(method: string, params: unknown[], network: string): Promise<unknown> {
+    // Input sanitization - prevents injection attacks
+    this.sanitizeRPCInputs(method, params, network);
+
     // Apply rate limiting
     await this.rateLimiter.checkLimit();
 
@@ -170,19 +405,37 @@ export class TenderlyClient {
       jsonrpc: '2.0'
     });
 
-    // Build API path
-    const path = `${this.httpClient.getAccountProjectPath()}/rpc`;
+    // Get the appropriate Node RPC key for the network
+    const nodeRpcKey = this.config.nodeRpcKeys?.[network.toLowerCase()];
+    if (!nodeRpcKey) {
+      throw new Error(`No Node RPC key configured for network: ${network}`);
+    }
+
+    // Use Node RPC endpoint directly
+    const nodeRpcUrl = `https://${network}.gateway.tenderly.co/${nodeRpcKey}`;
 
     try {
-      // Make API request
-      const response = await this.httpClient.post<RPCResponse>(path, rpcRequest);
+      // Make direct RPC call to Tenderly Node
+      const response = await fetch(nodeRpcUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(rpcRequest)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json() as RPCResponse;
       
       // Check for RPC error
-      if (response.data.error) {
-        throw new Error(response.data.error.message || 'RPC call failed');
+      if (data.error) {
+        throw new Error(data.error.message || 'RPC call failed');
       }
       
-      return response.data.result;
+      return data.result;
     } catch (error) {
       // Re-throw with context
       throw this.wrapError(error, `RPC call failed: ${method}`);

@@ -15,6 +15,7 @@ export const MCPServerConfigSchema = z.object({
     projectId: z.string(),
     apiBaseUrl: z.string().default('https://api.tenderly.co'),
     nodeBaseUrl: z.string().default('https://rpc.tenderly.co'),
+    nodeRpcKeys: z.record(z.string()).optional(),
   }),
   cache: z.object({
     ttl: z.number().default(3600),

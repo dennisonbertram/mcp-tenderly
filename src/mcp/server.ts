@@ -21,6 +21,17 @@ import {
   ResourceTemplate,
   SUPPORTED_NETWORKS,
 } from './types.js';
+import {
+  ListToolsRequestSchema,
+  CallToolRequestSchema,
+  Tool,
+  ListPromptsRequestSchema,
+  GetPromptRequestSchema,
+  Prompt,
+  ListResourcesRequestSchema,
+  ReadResourceRequestSchema,
+  Resource,
+} from '@modelcontextprotocol/sdk/types.js';
 import { TenderlyClient } from '../tenderly/client.js';
 import { CacheManager } from '../cache/manager.js';
 import { SimulationEngine } from '../simulation/engine.js';
@@ -30,6 +41,7 @@ import { registerResources } from './resources.js';
 import { registerTools } from './tools.js';
 import { registerPrompts } from './prompts.js';
 import winston from 'winston';
+import { z } from 'zod';
 
 export class MCPServer {
   private server: Server;
@@ -165,7 +177,7 @@ export class MCPServer {
 
     // Initialize analysis engines
     this.simulationEngine = new SimulationEngine(this.tenderlyClient);
-    this.traceAnalyzer = new TraceAnalyzer(this.tenderlyClient);
+    this.traceAnalyzer = new TraceAnalyzer(this.tenderlyClient, this.cacheManager);
     
     this.reportGenerator = new ReportGenerator();
   }
@@ -179,6 +191,286 @@ export class MCPServer {
 
     // Register prompts
     registerPrompts(this);
+
+    // Set up MCP protocol handlers for tools, prompts, and resources
+    this.setupProtocolHandlers();
+  }
+
+  /**
+   * Convert Zod schema to JSON Schema format
+   */
+  private zodToJsonSchema(zodSchema: z.ZodSchema<any>): any {
+    // This is a simplified conversion - in production, you might want to use
+    // a library like zod-to-json-schema for more complete conversion
+    if (zodSchema instanceof z.ZodObject) {
+      const shape = (zodSchema as any).shape || {};
+      const properties: Record<string, any> = {};
+      const required: string[] = [];
+      
+      for (const [key, value] of Object.entries(shape)) {
+        const zodField = value as z.ZodSchema<any>;
+        
+        // Check if field is required (not optional)
+        if (!(zodField instanceof z.ZodOptional)) {
+          required.push(key);
+        }
+        
+        // Convert field type to JSON Schema
+        properties[key] = this.zodFieldToJsonSchema(zodField);
+      }
+      
+      return {
+        type: 'object',
+        properties,
+        required: required.length > 0 ? required : undefined,
+      };
+    }
+    
+    // Fallback for non-object schemas
+    return {
+      type: 'object',
+      additionalProperties: true,
+    };
+  }
+
+  /**
+   * Convert individual Zod field to JSON Schema property
+   */
+  private zodFieldToJsonSchema(zodField: z.ZodSchema<any>): any {
+    // Handle optional fields
+    if (zodField instanceof z.ZodOptional) {
+      return this.zodFieldToJsonSchema(zodField._def.innerType);
+    }
+    
+    // Handle default fields
+    if (zodField instanceof z.ZodDefault) {
+      const schema = this.zodFieldToJsonSchema((zodField as any)._def.innerType);
+      schema.default = (zodField as any)._def.defaultValue();
+      return schema;
+    }
+    
+    // Handle basic types
+    if (zodField instanceof z.ZodString) {
+      return { type: 'string' };
+    }
+    if (zodField instanceof z.ZodNumber) {
+      return { type: 'number' };
+    }
+    if (zodField instanceof z.ZodBoolean) {
+      return { type: 'boolean' };
+    }
+    if (zodField instanceof z.ZodArray) {
+      return {
+        type: 'array',
+        items: this.zodFieldToJsonSchema((zodField as any)._def.type),
+      };
+    }
+    if (zodField instanceof z.ZodObject) {
+      return this.zodToJsonSchema(zodField);
+    }
+    if (zodField instanceof z.ZodEnum) {
+      return {
+        type: 'string',
+        enum: (zodField as any)._def.values,
+      };
+    }
+    if (zodField instanceof z.ZodUnion) {
+      const types = (zodField as any)._def.options.map((opt: z.ZodSchema<any>) => 
+        this.zodFieldToJsonSchema(opt)
+      );
+      return { oneOf: types };
+    }
+    if (zodField instanceof z.ZodAny) {
+      return {};
+    }
+    
+    // Default fallback
+    return { type: 'string' };
+  }
+
+  /**
+   * Set up MCP protocol handlers for tools, prompts, and resources
+   */
+  private setupProtocolHandlers(): void {
+    this.setupToolHandlers();
+    this.setupPromptHandlers();
+    this.setupResourceHandlers();
+  }
+
+  /**
+   * Set up MCP protocol handlers for tools/list and tools/call
+   */
+  private setupToolHandlers(): void {
+    // Handle tools/list request
+    this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+      const tools = this.listTools();
+      
+      // Convert our MCPTool format to the SDK's Tool format
+      const sdkTools: Tool[] = tools.map(tool => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: this.zodToJsonSchema(tool.inputSchema),
+      }));
+
+      return {
+        tools: sdkTools,
+      };
+    });
+
+    // Handle tools/call request
+    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+      const { name, arguments: args } = request.params;
+      
+      try {
+        // Execute the tool using our existing executeTool method
+        const result = await this.executeTool(name, args || {});
+        
+        if (result.success) {
+          // Return the result in the expected format
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: typeof result.data === 'string' 
+                  ? result.data 
+                  : JSON.stringify(result.data, (key, value) => 
+                      typeof value === 'bigint' ? value.toString() : value, 2),
+              },
+            ],
+          };
+        } else {
+          // Return error as text content
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: `Error: ${result.error}`,
+              },
+            ],
+            isError: true,
+          };
+        }
+      } catch (error: any) {
+        this.logger.error(`Tool execution failed: ${name}`, error);
+        return {
+          content: [
+            {
+              type: 'text' as const,
+              text: `Error executing tool '${name}': ${error.message || 'Unknown error'}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    });
+  }
+
+  /**
+   * Set up MCP protocol handlers for prompts/list and prompts/get
+   */
+  private setupPromptHandlers(): void {
+    // Handle prompts/list request
+    this.server.setRequestHandler(ListPromptsRequestSchema, async () => {
+      const prompts = this.listPrompts();
+      
+      // Convert our MCPPrompt format to the SDK's Prompt format
+      const sdkPrompts: Prompt[] = prompts.map(prompt => ({
+        name: prompt.name,
+        description: prompt.description,
+        arguments: prompt.arguments?.map(arg => ({
+          name: arg.name,
+          description: arg.description,
+          required: arg.required,
+        })) || [],
+      }));
+
+      return {
+        prompts: sdkPrompts,
+      };
+    });
+
+    // Handle prompts/get request
+    this.server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+      const { name, arguments: args } = request.params;
+      
+      try {
+        const prompt = this.getPrompt(name);
+        if (!prompt) {
+          throw new Error(`Prompt '${name}' not found`);
+        }
+
+        // Render the prompt with provided arguments
+        const rendered = await this.renderPrompt(name, args || {});
+        
+        return {
+          description: prompt.description,
+          messages: [
+            {
+              role: 'user' as const,
+              content: {
+                type: 'text' as const,
+                text: rendered,
+              },
+            },
+          ],
+        };
+      } catch (error: any) {
+        this.logger.error(`Prompt retrieval failed: ${name}`, error);
+        throw error;
+      }
+    });
+  }
+
+  /**
+   * Set up MCP protocol handlers for resources/list and resources/read
+   */
+  private setupResourceHandlers(): void {
+    // Handle resources/list request
+    this.server.setRequestHandler(ListResourcesRequestSchema, async () => {
+      const resources = await this.listResources();
+      
+      // Convert our MCPResource format to the SDK's Resource format
+      const sdkResources: Resource[] = resources.map(resource => ({
+        uri: resource.uri,
+        name: resource.name,
+        description: resource.description,
+        mimeType: resource.mimeType,
+      }));
+
+      return {
+        resources: sdkResources,
+      };
+    });
+
+    // Handle resources/read request
+    this.server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+      const { uri } = request.params;
+      
+      try {
+        const resource = await this.getResource(uri);
+        if (!resource) {
+          throw new Error(`Resource '${uri}' not found`);
+        }
+
+        // Get the resource content from the data field
+        const content = resource.data;
+        
+        return {
+          contents: [
+            {
+              uri: resource.uri,
+              mimeType: resource.mimeType,
+              text: typeof content === 'string' 
+                ? content 
+                : JSON.stringify(content, null, 2),
+            },
+          ],
+        };
+      } catch (error: any) {
+        this.logger.error(`Resource read failed: ${uri}`, error);
+        throw error;
+      }
+    });
   }
 
   // Resource management

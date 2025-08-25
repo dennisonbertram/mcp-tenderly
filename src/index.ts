@@ -39,6 +39,12 @@ async function main() {
       projectId: process.env.TENDERLY_PROJECT_SLUG || '',
       apiBaseUrl: process.env.TENDERLY_API_URL || 'https://api.tenderly.co',
       nodeBaseUrl: process.env.TENDERLY_NODE_URL || 'https://rpc.tenderly.co',
+      nodeRpcKeys: {
+        'mainnet': process.env.TENDERLY_NODE_RPC_KEY_MAINNET || '',
+        'ethereum': process.env.TENDERLY_NODE_RPC_KEY_MAINNET || '',
+        'sepolia': process.env.TENDERLY_NODE_RPC_KEY_SEPOLIA || '',
+        'goerli': process.env.TENDERLY_NODE_RPC_KEY_GOERLI || ''
+      }
     },
     cache: {
       ttl: parseInt(process.env.CACHE_TTL || '3600'),

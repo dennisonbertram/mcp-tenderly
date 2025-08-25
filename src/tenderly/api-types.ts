@@ -386,8 +386,8 @@ export function transformSimulationResponse(
   response: SimulationResponse,
   network: string
 ): TransactionSimulation {
-  // Transform logs
-  const logs: TransactionLog[] = response.simulation.logs.map(log =>
+  // Transform logs with null checking
+  const logs: TransactionLog[] = (response.simulation?.logs || []).map(log =>
     createTransactionLog({
       address: log.address,
       topics: log.topics,
@@ -397,8 +397,8 @@ export function transformSimulationResponse(
     })
   );
 
-  // Transform asset transfers
-  const assetTransfers: AssetTransfer[] = response.simulation.asset_changes.map(change => {
+  // Transform asset transfers with null checking
+  const assetTransfers: AssetTransfer[] = (response.simulation?.asset_changes || []).map(change => {
     let type: AssetTransfer['type'] = 'native';
     if (change.asset_info.type === 'ERC20') type = 'erc20';
     else if (change.asset_info.type === 'ERC721') type = 'erc721';
@@ -416,16 +416,16 @@ export function transformSimulationResponse(
   });
 
   return createTransactionSimulation({
-    transactionHash: response.transaction.hash,
+    transactionHash: response.transaction?.hash || '',
     network,
-    success: response.simulation.status,
-    gasUsed: BigInt(response.simulation.gas_used),
-    gasPrice: BigInt(response.transaction.gas_price),
+    success: response.simulation?.status || false,
+    gasUsed: BigInt(response.simulation?.gas_used || 0),
+    gasPrice: BigInt(response.transaction?.gas_price || 0),
     stateChanges: [], // Tenderly doesn't provide state changes in this format
     assetTransfers,
     logs,
-    revertReason: response.simulation.error_reason,
-    blockNumber: response.transaction.block_number,
+    revertReason: response.simulation?.error_reason,
+    blockNumber: response.transaction?.block_number || 0,
     timestamp: new Date()
   });
 }

@@ -113,40 +113,28 @@ export class SimulationEngine {
    * Replay a historical transaction
    */
   async replayTransaction(hash: string, network: string): Promise<EnrichedSimulationResult> {
-    // For replay, we need to get the original transaction details
-    // The trace doesn't contain all the original transaction data
-    // So we'll use the simulation API directly with the transaction hash
+    // First get the original transaction details
+    const txDetails = await this.client.getTransaction(hash, network);
     
-    // Create a simulation request that references the transaction
-    const tenderlyRequest: TenderlySimRequest = {
-      network_id: network,
-      from: '0x0000000000000000000000000000000000000000', // Will be overridden by tx data
-      to: '0x0000000000000000000000000000000000000000', // Will be overridden by tx data
-      input: '0x', // Will be overridden by tx data
-      save: false,
-      save_if_fails: false,
-      // Use the transaction hash to replay
-      tx: hash
+    // Extract transaction data for simulation
+    const from = txDetails.from || '0x0000000000000000000000000000000000000000';
+    const to = txDetails.to || '0x0000000000000000000000000000000000000000';
+    const input = txDetails.input || '0x';
+    const value = txDetails.value || '0x0';
+    const gasLimit = txDetails.gas || '0x5208'; // default 21000 gas
+    
+    // Create simulation request from original transaction data
+    const simulationRequest: SimulationRequest = {
+      from,
+      to,
+      data: input,
+      value: BigInt(value),
+      gas: BigInt(gasLimit),
+      network
     };
 
-    // Execute simulation
-    const simulation = await this.client.simulateTransaction(tenderlyRequest);
-
-    // Analyze results
-    const analysis = this.analyzer.createAnalysis(simulation, {
-      from: '0x0000000000000000000000000000000000000000',
-      to: '0x0000000000000000000000000000000000000000',
-      network
-    } as SimulationRequest);
-    
-    const patterns = this.analyzer.detectPatterns(simulation, {
-      from: '0x0000000000000000000000000000000000000000',
-      to: '0x0000000000000000000000000000000000000000',
-      network
-    } as SimulationRequest);
-
-    // Create enriched result
-    return createEnrichedResult(simulation, analysis, patterns);
+    // Execute simulation using the extracted data
+    return await this.simulate(simulationRequest);
   }
 
   /**
@@ -175,11 +163,31 @@ export class SimulationEngine {
   }
 
   /**
+   * Map network name to network ID
+   */
+  private getNetworkId(network: string): string {
+    const networkMap: Record<string, string> = {
+      'mainnet': '1',
+      'ethereum': '1',
+      'goerli': '5',
+      'sepolia': '11155111',
+      'polygon': '137',
+      'arbitrum': '42161',
+      'optimism': '10',
+      'base': '8453',
+      'avalanche': '43114',
+      'bsc': '56'
+    };
+    
+    return networkMap[network.toLowerCase()] || network;
+  }
+
+  /**
    * Convert to Tenderly API request format
    */
   private toTenderlyRequest(request: SimulationRequest): TenderlySimRequest {
     const tenderlyReq: TenderlySimRequest = {
-      network_id: request.network,
+      network_id: this.getNetworkId(request.network),
       from: request.from,
       to: request.to,
       save: false,
