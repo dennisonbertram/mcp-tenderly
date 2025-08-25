@@ -3,7 +3,7 @@
 ## Current State Analysis
 
 ### ✅ What We Discovered from Testing
-- **1 out of 7 expected tools implemented**: Only `simulate_transaction` exists
+- **1 out of 6 expected tools implemented**: Only `simulate_transaction` exists
 - **12 additional tools available**: Many useful tools already implemented but with different names
 - **Input validation working**: Zod schemas are properly validating inputs
 - **Real API responses**: Our mock data from actual API testing works perfectly
@@ -17,7 +17,7 @@
 2. **No fake implementations** - All tools must have real API calls or proper error handling
 3. **No fake mocks** - Only use actual API responses from `api-test-results-corrected.json`
 4. **Real validation** - All input/output validation must work with actual data formats
-5. **Full coverage** - Each of the 7 expected tools must be fully functional
+5. **Full coverage** - Each of the 6 expected tools must be fully functional
 
 ### 🔍 Root Cause Analysis
 
@@ -28,14 +28,12 @@
 - `get_contract_verification` → **Missing** (needs implementation)
 - `search_contracts` → **Missing** (needs implementation)
 - `get_wallet_portfolio` → **Missing** (needs implementation)
-- `analyze_address_activity` → **Missing** (needs implementation)
 
 #### Issue 2: Missing Real Tool Implementations
-4 tools need to be created with real API integration:
+3 tools need to be created with real API integration:
 - Contract verification using Tenderly/Etherscan APIs
 - Contract search using Tenderly project APIs
 - Wallet portfolio using external APIs (Alchemy/Moralis)
-- Address activity analysis using blockchain APIs
 
 #### Issue 3: Test Data Issues
 - Invalid Ethereum addresses in test cases
@@ -53,10 +51,10 @@
 3. Map `trace_transaction` → `debug_transaction`
 4. Update tool registration to include expected names
 
-**Expected Result**: 2/7 tools working (simulate_transaction + 2 mapped)
+**Expected Result**: 2/6 tools working (simulate_transaction + 2 mapped)
 
 ### Phase 2: Implement Missing Tools (RED → GREEN)
-**Goal**: Build 4 missing tools with real API integration
+**Goal**: Build 3 missing tools with real API integration
 
 **Tasks for each missing tool:**
 1. **Write failing test** (RED) - Test expects real functionality
@@ -83,13 +81,6 @@
 - Return actual token balances, USD values, transaction counts
 - Handle rate limits and API failures
 - Support multiple networks
-
-#### Tool 4: `analyze_address_activity`
-**Real Implementation Requirements:**
-- Use blockchain APIs to get real transaction history
-- Analyze patterns: transaction frequency, gas usage, contract interactions
-- Return real risk scores based on actual activity
-- Handle large address datasets efficiently
 
 ### Phase 3: Fix Test Data & Validation (GREEN → REFACTOR)
 **Goal**: Ensure all tests use realistic data
@@ -185,12 +176,12 @@ const validParams = {
 ### Immediate (Day 1)
 1. **Tool name mapping** - 30 minutes
 2. **Fix test data** - 1 hour  
-3. **Run tests** - Should see 3/7 tools working
+3. **Run tests** - Should see 3/6 tools working
 
 ### Day 1 Continued  
 4. **Contract verification tool** - 2 hours TDD
 5. **Contract search tool** - 1.5 hours TDD
-6. **Run tests** - Should see 5/7 tools working
+6. **Run tests** - Should see 5/6 tools working
 
 ### Day 2
 7. **Wallet portfolio tool** - 3 hours TDD (external API integration)

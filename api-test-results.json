@@ -184,33 +184,6 @@
         "body": []
       },
       "success": true
-    },
-    {
-      "tool": "analyze_address_activity",
-      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/address/0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7/transactions",
-      "method": "GET",
-      "requestData": {
-        "address": "0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7"
-      },
-      "response": {
-        "statusCode": 404,
-        "headers": {
-          "content-type": "text/plain",
-          "user-agent": "",
-          "vary": "Origin,Origin",
-          "date": "Mon, 25 Aug 2025 11:55:00 GMT",
-          "content-length": "18",
-          "x-envoy-upstream-service-time": "0",
-          "x-ratelimit-limit": "600, 600;w=60",
-          "x-ratelimit-remaining": "597",
-          "x-ratelimit-reset": "60",
-          "server": "envoy",
-          "via": "1.1 google",
-          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
-        },
-        "body": "404 page not found"
-      },
-      "success": false
     }
   ]
 }

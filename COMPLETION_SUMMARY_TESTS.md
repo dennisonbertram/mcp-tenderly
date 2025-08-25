@@ -72,7 +72,6 @@ All tests use actual API responses collected during testing:
 3. **get_contract_verification** → Create new tool
 4. **search_contracts** → Create new tool
 5. **get_wallet_portfolio** → Not in Tenderly API
-6. **analyze_address_activity** → Not in Tenderly API
 
 ### 6. Test Results Analysis
 
@@ -131,8 +130,6 @@ MCP Tools Integration Tests/
 ├── Tool: search_contracts/
 │   └── Success Cases (3 tests)
 ├── Tool: get_wallet_portfolio/
-│   └── Error Cases (3 tests)
-├── Tool: analyze_address_activity/
 │   └── Error Cases (3 tests)
 ├── Mock Data Organization (3 tests)
 ├── Input Validation Tests (4 tests)
