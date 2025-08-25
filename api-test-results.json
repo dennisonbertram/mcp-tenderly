@@ -1,0 +1,216 @@
+{
+  "timestamp": "2025-08-25T11:54:59.378Z",
+  "tests": [
+    {
+      "tool": "simulate_transaction",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/simulate",
+      "method": "POST",
+      "requestData": {
+        "network_id": "1",
+        "from": "0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7",
+        "to": "0xA0b86a33E6417b1c9D1e50c8E8f7B8Cd1D5E8C3d",
+        "input": "0x",
+        "gas": 21000,
+        "gas_price": "20000000000",
+        "value": "1000000000000000000"
+      },
+      "response": {
+        "statusCode": 400,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "x-tdly-limit": "400",
+          "x-tdly-remaining": "399",
+          "x-tdly-reset-timestamp": "1756122959528",
+          "date": "Mon, 25 Aug 2025 11:54:59 GMT",
+          "content-length": "278",
+          "x-envoy-upstream-service-time": "73",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": {
+          "error": {
+            "id": "f5e94a06-6857-471d-97b3-9a5bbdedf3af",
+            "slug": "invalid_transaction_simulation",
+            "message": "agent call: insufficient funds for gas * price + value: address 0x742DFA5cCca98b912d2F4e1e4f715C9EE8B38Cc7 have 0 want 1000420000000000000: invalid transaction simulation"
+          }
+        }
+      },
+      "success": false
+    },
+    {
+      "tool": "analyze_transaction",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/transaction/0x6fc5a2cec9e32482d577bd78d6c38fb60e4f6c1b8c9c9c5c7c8e8e8e8e8e8e8e",
+      "method": "GET",
+      "requestData": {
+        "txHash": "0x6fc5a2cec9e32482d577bd78d6c38fb60e4f6c1b8c9c9c5c7c8e8e8e8e8e8e8e"
+      },
+      "response": {
+        "statusCode": 404,
+        "headers": {
+          "content-type": "text/plain",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "date": "Mon, 25 Aug 2025 11:54:59 GMT",
+          "content-length": "18",
+          "x-envoy-upstream-service-time": "0",
+          "x-ratelimit-limit": "600, 600;w=60",
+          "x-ratelimit-remaining": "599",
+          "x-ratelimit-reset": "1",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": "404 page not found"
+      },
+      "success": false
+    },
+    {
+      "tool": "trace_transaction",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/transaction/0x6fc5a2cec9e32482d577bd78d6c38fb60e4f6c1b8c9c9c5c7c8e8e8e8e8e8e8e/trace",
+      "method": "GET",
+      "requestData": {
+        "txHash": "0x6fc5a2cec9e32482d577bd78d6c38fb60e4f6c1b8c9c9c5c7c8e8e8e8e8e8e8e"
+      },
+      "response": {
+        "statusCode": 404,
+        "headers": {
+          "content-type": "text/plain",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "date": "Mon, 25 Aug 2025 11:54:59 GMT",
+          "content-length": "18",
+          "x-envoy-upstream-service-time": "0",
+          "x-ratelimit-limit": "600, 600;w=60",
+          "x-ratelimit-remaining": "598",
+          "x-ratelimit-reset": "1",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": "404 page not found"
+      },
+      "success": false
+    },
+    {
+      "tool": "get_contract_verification",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/contracts",
+      "method": "GET",
+      "requestData": {
+        "contractAddress": "0xA0b86a33E6417b1c9D1e50c8E8f7B8Cd1D5E8C3d",
+        "networkId": "1"
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "x-tdly-limit": "400",
+          "x-tdly-remaining": "398",
+          "x-tdly-reset-timestamp": "1756122959528",
+          "date": "Mon, 25 Aug 2025 11:54:59 GMT",
+          "content-length": "2",
+          "x-envoy-upstream-service-time": "32",
+          "x-ratelimit-limit": "600, 600;w=60",
+          "x-ratelimit-remaining": "597",
+          "x-ratelimit-reset": "1",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": []
+      },
+      "success": true
+    },
+    {
+      "tool": "search_contracts",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/contracts?query=USDC",
+      "method": "GET",
+      "requestData": {
+        "query": "USDC"
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "x-tdly-limit": "400",
+          "x-tdly-remaining": "397",
+          "x-tdly-reset-timestamp": "1756122959528",
+          "date": "Mon, 25 Aug 2025 11:55:00 GMT",
+          "content-length": "2",
+          "x-envoy-upstream-service-time": "48",
+          "x-ratelimit-limit": "600, 600;w=60",
+          "x-ratelimit-remaining": "599",
+          "x-ratelimit-reset": "60",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": []
+      },
+      "success": true
+    },
+    {
+      "tool": "get_wallet_portfolio",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/wallet/0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7",
+      "method": "GET",
+      "requestData": {
+        "walletAddress": "0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7"
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "x-tdly-limit": "400",
+          "x-tdly-remaining": "396",
+          "x-tdly-reset-timestamp": "1756122959528",
+          "date": "Mon, 25 Aug 2025 11:55:00 GMT",
+          "content-length": "2",
+          "x-envoy-upstream-service-time": "47",
+          "x-ratelimit-limit": "600, 600;w=60",
+          "x-ratelimit-remaining": "598",
+          "x-ratelimit-reset": "60",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": []
+      },
+      "success": true
+    },
+    {
+      "tool": "analyze_address_activity",
+      "endpoint": "/api/v1/account/crazyRabbitLTC/project/proposalsimulation/address/0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7/transactions",
+      "method": "GET",
+      "requestData": {
+        "address": "0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7"
+      },
+      "response": {
+        "statusCode": 404,
+        "headers": {
+          "content-type": "text/plain",
+          "user-agent": "",
+          "vary": "Origin,Origin",
+          "date": "Mon, 25 Aug 2025 11:55:00 GMT",
+          "content-length": "18",
+          "x-envoy-upstream-service-time": "0",
+          "x-ratelimit-limit": "600, 600;w=60",
+          "x-ratelimit-remaining": "597",
+          "x-ratelimit-reset": "60",
+          "server": "envoy",
+          "via": "1.1 google",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000"
+        },
+        "body": "404 page not found"
+      },
+      "success": false
+    }
+  ]
+}
