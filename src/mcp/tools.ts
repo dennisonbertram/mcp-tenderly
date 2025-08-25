@@ -169,6 +169,49 @@ export function registerTools(server: MCPServer): void {
   });
 
   server.registerTool({
+    name: 'trace_transaction',
+    description: 'Get raw transaction trace data from Tenderly',
+    inputSchema: z.object({
+      hash: TransactionHashSchema,
+      network: NetworkSchema,
+    }),
+    handler: async (params) => {
+      try {
+        const client = server.getTenderlyClient();
+        const trace = await client.getTransactionTrace(params.hash, params.network);
+        return {
+          hash: trace.transactionHash,
+          network: trace.network,
+          blockNumber: trace.blockNumber,
+          timestamp: trace.timestamp,
+          gasAnalysis: {
+            totalGas: trace.gasAnalysis.totalGas.toString(),
+            gasUsed: trace.gasAnalysis.gasUsed.toString(),
+            gasPrice: trace.gasAnalysis.gasPrice.toString(),
+            gasCost: trace.gasAnalysis.gasCost.toString(),
+          },
+          callTree: trace.callTree.map(call => ({
+            type: call.type,
+            from: call.from,
+            to: call.to,
+            value: call.value.toString(),
+            gas: call.gas.toString(),
+            gasUsed: call.gasUsed.toString(),
+            input: call.input,
+            output: call.output,
+            error: call.error,
+            depth: call.depth
+          })),
+          hasSteps: trace.steps.length > 0,
+          stepCount: trace.steps.length
+        };
+      } catch (error) {
+        return handleToolError(error, { tool: 'trace_transaction', hash: params.hash });
+      }
+    },
+  });
+
+  server.registerTool({
     name: 'debug_transaction',
     description: 'Comprehensive step-by-step transaction debugging with execution analysis',
     inputSchema: z.object({
