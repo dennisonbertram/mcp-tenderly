@@ -593,49 +593,6 @@ describe('MCP Tools Integration Tests', () => {
     });
   });
 
-  describe('Tool: analyze_address_activity', () => {
-    describe('Error Cases', () => {
-      it('should handle 404 errors appropriately', async () => {
-        await server.start();
-
-        const params = {
-          address: '0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7',
-          network: 'mainnet'
-        };
-
-        const result = await server.executeTool('analyze_address_activity', params);
-        expect(result).toBeDefined();
-      });
-
-      it('should provide clear error messages about endpoint limitations', async () => {
-        await server.start();
-
-        const params = {
-          address: '0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7',
-          network: 'mainnet'
-        };
-
-        const result = await server.executeTool('analyze_address_activity', params);
-        
-        if (result.error) {
-          expect(result.error).toBeTruthy();
-        }
-      });
-
-      it('should suggest alternative approaches when endpoints fail', async () => {
-        await server.start();
-
-        const params = {
-          address: '0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7',
-          network: 'mainnet'
-        };
-
-        const result = await server.executeTool('analyze_address_activity', params);
-        expect(result).toBeDefined();
-      });
-    });
-  });
-
   describe('Mock Data Organization', () => {
     it('should have organized mock responses matching real API data', () => {
       // Verify all expected responses are present
@@ -779,21 +736,20 @@ describe('MCP Tools Integration Tests', () => {
   });
 
   describe('Integration Validation', () => {
-    it('should have all 7 MCP tools registered', async () => {
+    it('should have all 6 MCP tools registered', async () => {
       await server.start();
 
       const tools = server.listTools();
       const toolNames = tools.map(t => t.name);
 
-      // Check for our 7 specific tools
+      // Check for our 6 specific tools
       const expectedTools = [
         'simulate_transaction',
         'analyze_transaction',
         'trace_transaction',
         'get_contract_verification',
         'search_contracts',
-        'get_wallet_portfolio',
-        'analyze_address_activity'
+        'get_wallet_portfolio'
       ];
 
       // Note: Some of these tools might not exist or have different names
@@ -997,11 +953,6 @@ describe('Implementation Gap Analysis', () => {
         implemented: false,
         apiEndpoint: 'N/A - Not a Tenderly API endpoint',
         issues: ['This endpoint does not exist in Tenderly API', 'Need alternative implementation']
-      },
-      'analyze_address_activity': {
-        implemented: false,
-        apiEndpoint: 'N/A - Not a Tenderly API endpoint',
-        issues: ['This endpoint does not exist in Tenderly API', 'Need alternative implementation']
       }
     };
 
@@ -1051,11 +1002,6 @@ describe('Implementation Gap Analysis', () => {
         priority: 'LOW',
         tool: 'get_wallet_portfolio',
         fix: 'Implement using alternative data sources or mark as unsupported with clear message'
-      },
-      {
-        priority: 'LOW',
-        tool: 'analyze_address_activity',
-        fix: 'Implement using transaction history analysis or mark as unsupported'
       }
     ];
 
@@ -1066,6 +1012,6 @@ describe('Implementation Gap Analysis', () => {
       console.log(`  ${fix.fix}\n`);
     });
 
-    expect(requiredFixes.length).toBe(7);
+    expect(requiredFixes.length).toBe(6);
   });
 });

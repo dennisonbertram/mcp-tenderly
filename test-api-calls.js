@@ -319,47 +319,6 @@ async function testWalletPortfolio() {
     }
 }
 
-// Test 7: Analyze Address Activity
-async function testAddressActivity() {
-    console.log('\n=== Testing Address Activity ===');
-    
-    const address = '0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7';
-    
-    const options = {
-        hostname: BASE_URL,
-        port: 443,
-        path: `/api/v1/account/${TENDERLY_ACCOUNT}/project/${TENDERLY_PROJECT}/address/${address}/transactions`,
-        method: 'GET',
-        headers: {
-            'X-Access-Key': TENDERLY_API_KEY
-        }
-    };
-
-    try {
-        const response = await makeRequest(options);
-        testResults.tests.push({
-            tool: 'analyze_address_activity',
-            endpoint: options.path,
-            method: 'GET',
-            requestData: { address },
-            response: response,
-            success: response.statusCode < 400
-        });
-        console.log(`Status: ${response.statusCode}`);
-        console.log('Response:', JSON.stringify(response.body, null, 2));
-    } catch (error) {
-        testResults.tests.push({
-            tool: 'analyze_address_activity',
-            endpoint: options.path,
-            method: 'GET',
-            requestData: { address },
-            error: error.message,
-            success: false
-        });
-        console.error('Error:', error.message);
-    }
-}
-
 // Main execution
 async function runAllTests() {
     console.log('Starting API Tests...');
@@ -372,7 +331,6 @@ async function runAllTests() {
     await testContractVerification();
     await testSearchContracts();
     await testWalletPortfolio();
-    await testAddressActivity();
     
     // Save results to file
     const resultsFile = 'api-test-results.json';

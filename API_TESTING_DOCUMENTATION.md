@@ -309,54 +309,6 @@ curl https://api.tenderly.co/api/v1/account/crazyRabbitLTC/project/proposalsimul
 
 ---
 
-### 7. analyze_address_activity Tool
-
-**Purpose:** Address behavior and transaction pattern analysis
-
-#### Direct API Call
-```bash
-curl https://api.tenderly.co/api/v1/account/crazyRabbitLTC/project/proposalsimulation/address/0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7/transactions \
-  -H "X-Access-Key: wq5807UeDFbHWksqa5jKUaUZG4BLEnvm"
-```
-
-**API Response:**
-- **Status:** 404 Not Found
-- **Analysis:** This specific endpoint structure doesn't exist
-
-#### MCP Tool Expected Behavior  
-```javascript
-// Tool Input Schema
-{
-  address: "0x742dFA5CcCa98b912d2f4e1E4F715c9eE8B38CC7",
-  network: "mainnet",
-  timeframe: "7d"
-}
-
-// Expected Output
-{
-  activity: {
-    transactionCount: 25,
-    averageGasPrice: "20000000000",
-    totalVolume: "1250.75"
-  },
-  patterns: [
-    {
-      type: "regular_activity",
-      confidence: 0.8,
-      description: "Regular trading pattern"
-    }
-  ],
-  risk: {
-    score: 0.1,
-    factors: []
-  }
-}
-```
-
-**Status:** 🔴 Endpoint Issues (Need to identify correct address analysis endpoint)
-
----
-
 ## Working Endpoints Summary
 
 ### ✅ Confirmed Working
@@ -370,7 +322,6 @@ curl https://api.tenderly.co/api/v1/account/crazyRabbitLTC/project/proposalsimul
 2. **Transaction Trace**: Requires transaction in project or public endpoint
 3. **Contract Verification**: Public endpoint structure unknown
 4. **Wallet Portfolio**: May need external data provider integration
-5. **Address Activity**: Endpoint structure unclear
 
 ## Rate Limiting Information
 
