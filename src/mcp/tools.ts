@@ -169,49 +169,6 @@ export function registerTools(server: MCPServer): void {
   });
 
   server.registerTool({
-    name: 'trace_transaction',
-    description: 'Get raw transaction trace data from Tenderly',
-    inputSchema: z.object({
-      hash: TransactionHashSchema,
-      network: NetworkSchema,
-    }),
-    handler: async (params) => {
-      try {
-        const client = server.getTenderlyClient();
-        const trace = await client.getTransactionTrace(params.hash, params.network);
-        return {
-          hash: trace.transactionHash,
-          network: trace.network,
-          blockNumber: trace.blockNumber,
-          timestamp: trace.timestamp,
-          gasAnalysis: {
-            totalGas: trace.gasAnalysis.totalGas.toString(),
-            gasUsed: trace.gasAnalysis.gasUsed.toString(),
-            gasPrice: trace.gasAnalysis.gasPrice.toString(),
-            gasCost: trace.gasAnalysis.gasCost.toString(),
-          },
-          callTree: trace.callTree.map(call => ({
-            type: call.type,
-            from: call.from,
-            to: call.to,
-            value: call.value.toString(),
-            gas: call.gas.toString(),
-            gasUsed: call.gasUsed.toString(),
-            input: call.input,
-            output: call.output,
-            error: call.error,
-            depth: call.depth
-          })),
-          hasSteps: trace.steps.length > 0,
-          stepCount: trace.steps.length
-        };
-      } catch (error) {
-        return handleToolError(error, { tool: 'trace_transaction', hash: params.hash });
-      }
-    },
-  });
-
-  server.registerTool({
     name: 'debug_transaction',
     description: 'Comprehensive step-by-step transaction debugging with execution analysis',
     inputSchema: z.object({
@@ -1162,6 +1119,223 @@ This report contains blockchain forensic analysis results.
         };
       } catch (error) {
         return handleToolError(error, { tool: 'cache_optimize' });
+      }
+    },
+  });
+
+  // Implement missing tools for test compatibility
+  
+  // Tool: get_contract_verification
+  server.registerTool({
+    name: 'get_contract_verification',
+    description: 'Get contract verification status and source code',
+    inputSchema: z.object({
+      address: EthereumAddressSchema,
+      network: NetworkSchema,
+    }),
+    handler: async (params) => {
+      try {
+        const client = server.getTenderlyClient();
+        
+        // Try to get contract information from Tenderly
+        try {
+          const contractInfo = await client.getContract(params.address, params.network);
+          
+          if (contractInfo) {
+            return {
+              success: true,
+              verified: true,
+              address: params.address,
+              network: params.network,
+              contractName: contractInfo.name || 'Unknown',
+              compiler: contractInfo.compiler || 'Unknown',
+              optimization: contractInfo.optimization || false,
+              sourceCode: contractInfo.source || 'Source code not available',
+              abi: contractInfo.abi || [],
+              constructorArguments: contractInfo.constructorArguments || '',
+              metadata: {
+                createdAt: contractInfo.createdAt,
+                updatedAt: contractInfo.updatedAt,
+              }
+            };
+          }
+        } catch (tenderlyError: any) {
+          // If Tenderly doesn't have the contract, return unverified status
+          if (tenderlyError.response?.status === 404) {
+            return {
+              success: true,
+              verified: false,
+              address: params.address,
+              network: params.network,
+              message: 'Contract not verified in Tenderly. Consider using Etherscan or Sourcify for verification.',
+              suggestion: 'You can verify this contract on Tenderly or import it from Etherscan.'
+            };
+          }
+          throw tenderlyError;
+        }
+      } catch (error) {
+        return handleToolError(error, { tool: 'get_contract_verification', address: params.address });
+      }
+    },
+  });
+
+  // Tool: search_contracts
+  server.registerTool({
+    name: 'search_contracts',
+    description: 'Search for contracts in the project',
+    inputSchema: z.object({
+      query: z.string().min(1),
+      network: NetworkSchema.optional(),
+      limit: z.number().int().min(1).max(100).optional().default(10),
+    }),
+    handler: async (params) => {
+      try {
+        const client = server.getTenderlyClient();
+        
+        // Get contracts from the project
+        const contracts = await client.getContracts(params.network);
+        
+        // Filter contracts based on query
+        const query = params.query.toLowerCase();
+        const filteredContracts = contracts.filter((contract: any) => {
+          return (
+            contract.address?.toLowerCase().includes(query) ||
+            contract.name?.toLowerCase().includes(query) ||
+            contract.tags?.some((tag: string) => tag.toLowerCase().includes(query))
+          );
+        }).slice(0, params.limit);
+        
+        return {
+          success: true,
+          query: params.query,
+          network: params.network,
+          totalResults: filteredContracts.length,
+          contracts: filteredContracts.map((contract: any) => ({
+            address: contract.address,
+            name: contract.name || 'Unknown',
+            network: contract.network_id,
+            verified: true,
+            tags: contract.tags || [],
+            createdAt: contract.created_at,
+          }))
+        };
+      } catch (error) {
+        return handleToolError(error, { tool: 'search_contracts', query: params.query });
+      }
+    },
+  });
+
+  // Tool: get_wallet_portfolio (Not a Tenderly API - provide clear message)
+  server.registerTool({
+    name: 'get_wallet_portfolio',
+    description: 'Get wallet portfolio information (requires external API integration)',
+    inputSchema: z.object({
+      address: EthereumAddressSchema,
+      network: NetworkSchema.optional(),
+    }),
+    handler: async (params) => {
+      // This is not a Tenderly API endpoint
+      // Return a clear message about the limitation
+      return {
+        success: false,
+        error: 'Wallet portfolio analysis is not available through Tenderly API',
+        message: 'This feature requires integration with portfolio tracking services like Alchemy, Moralis, or Zapper.',
+        suggestion: 'Use get_address_info for basic address information or get_wallet_transactions for transaction history.',
+        alternatives: [
+          'get_address_info - Get basic address information',
+          'get_wallet_transactions - Get transaction history',
+          'External APIs: Alchemy getNFTs, Moralis getWalletTokenBalances, Zapper API'
+        ]
+      };
+    },
+  });
+
+  // Tool: analyze_address_activity (Not a Tenderly API - provide clear message)
+  server.registerTool({
+    name: 'analyze_address_activity',
+    description: 'Analyze address activity patterns (requires external API integration)',
+    inputSchema: z.object({
+      address: EthereumAddressSchema,
+      network: NetworkSchema.optional(),
+      timeRange: z.enum(['24h', '7d', '30d', '90d', 'all']).optional().default('30d'),
+    }),
+    handler: async (params) => {
+      // This is not a Tenderly API endpoint
+      // Return a clear message about the limitation
+      return {
+        success: false,
+        error: 'Address activity analysis is not directly available through Tenderly API',
+        message: 'This feature would require aggregating transaction data and computing analytics.',
+        suggestion: 'Use get_wallet_transactions to retrieve raw transaction data for custom analysis.',
+        alternatives: [
+          'get_wallet_transactions - Get raw transaction history',
+          'analyze_trace - Analyze specific transactions',
+          'External services: Nansen, Dune Analytics, Etherscan Analytics'
+        ],
+        providedParams: params
+      };
+    },
+  });
+
+  // Register tool aliases for test compatibility
+  // Map analyze_transaction → analyze_trace
+  server.registerTool({
+    name: 'analyze_transaction',
+    description: 'Analyze transaction trace with validation (alias for analyze_trace)',
+    inputSchema: z.object({
+      hash: TransactionHashSchema,
+      network: NetworkSchema,
+    }),
+    handler: async (params) => {
+      try {
+        const analyzer = server.getTraceAnalyzer();
+        const result = await analyzer.analyzeTrace(params.hash, params.network);
+        return result;
+      } catch (error) {
+        return handleToolError(error, { tool: 'analyze_transaction', hash: params.hash });
+      }
+    },
+  });
+
+  server.registerTool({
+    name: 'trace_transaction',
+    description: 'Get raw transaction trace data from Tenderly',
+    inputSchema: z.object({
+      hash: TransactionHashSchema,
+      network: NetworkSchema,
+    }),
+    handler: async (params) => {
+      try {
+        const client = server.getTenderlyClient();
+        const trace = await client.getTransactionTrace(params.hash, params.network);
+        return {
+          hash: trace.transactionHash,
+          network: trace.network,
+          blockNumber: trace.blockNumber,
+          timestamp: trace.timestamp,
+          gasAnalysis: {
+            totalGas: trace.gasAnalysis.totalGas.toString(),
+            gasUsed: trace.gasAnalysis.gasUsed.toString(),
+            gasPrice: trace.gasAnalysis.gasPrice.toString(),
+            gasCost: trace.gasAnalysis.gasCost.toString(),
+          },
+          callTree: trace.callTree.map(call => ({
+            type: call.type,
+            from: call.from,
+            to: call.to,
+            value: call.value.toString(),
+            gas: call.gas.toString(),
+            gasUsed: call.gasUsed.toString(),
+            input: call.input,
+            output: call.output,
+            error: call.error,
+            depth: call.depth
+          })),
+          hasSteps: trace.steps.length > 0,
+          stepCount: trace.steps.length
+        };
+      } catch (error) {
+        return handleToolError(error, { tool: 'trace_transaction', hash: params.hash });
       }
     },
   });

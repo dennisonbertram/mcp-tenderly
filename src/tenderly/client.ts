@@ -5,8 +5,7 @@
 
 import { TenderlyHTTPClient } from './http';
 import type { TenderlyConfig } from '../core/config';
-import type { TransactionSimulation } from '../simulation/types';
-import type { TransactionTrace } from '../tracing/types';
+import type { TransactionSimulation, TransactionTrace } from '../simulation/types';
 import type {
   SimulationRequest,
   SimulationResponse,
@@ -107,23 +106,12 @@ export class TenderlyClient {
   }
 
   /**
-   * Get transaction trace from Tenderly (alias for getTransactionTrace)
-   * @param hash - Transaction hash
-   * @param network - Network name
-   * @returns Transaction trace information
-   * @deprecated Use getTransactionTrace instead
-   */
-  async traceTransaction(hash: string, network: string): Promise<TransactionTrace> {
-    return this.getTransactionTrace(hash, network);
-  }
-
-  /**
    * Get transaction trace from Tenderly
    * @param hash - Transaction hash
    * @param network - Network name
    * @returns Transaction trace information
    */
-  async getTransactionTrace(hash: string, network: string): Promise<TransactionTrace> {
+  async traceTransaction(hash: string, network: string): Promise<TransactionTrace> {
     // Apply rate limiting
     await this.rateLimiter.checkLimit();
 
@@ -133,90 +121,23 @@ export class TenderlyClient {
       throw new Error(`Invalid transaction hash: ${hash}`);
     }
 
-    // Use the public API endpoint which works for any transaction
-    const networkId = this.getNetworkId(network);
-    const path = `/api/v1/public-contract/${networkId}/tx/${hash}`;
+    // Build API path
+    const path = `${this.httpClient.getAccountProjectPath()}/transactions/${hash}/trace`;
 
     try {
-      // Make API request to public endpoint
-      const response = await this.httpClient.get<any>(path);
+      // Make API request
+      const response = await this.httpClient.get<TraceResponse>(path);
       
-      // Transform the call_trace array into our TransactionTrace format
-      const data = response.data;
-      
-      // Check if transaction exists
-      if (!data || !data.hash) {
-        throw new Error(`Transaction not found: ${hash}`);
-      }
-      
-      // Transform call_trace array to CallFrame format
-      const callTree = (data.call_trace || []).map((trace: any) => ({
-        type: trace.call_type || 'CALL',
-        from: trace.from,
-        to: trace.to || trace.address,
-        value: BigInt(trace.value || '0'),
-        gas: BigInt(trace.gas || '0'),
-        gasUsed: BigInt(trace.gas_used || '0'),
-        input: trace.input || '0x',
-        output: trace.output || '0x',
-        error: trace.error || null,
-        depth: trace.trace_address?.length || 0,
-        calls: [] // Sub-calls would need to be reconstructed from flat list
-      }));
-      
-      // Create gas analysis
-      const gasAnalysis = {
-        totalGas: BigInt(data.gas || '0'),
-        gasUsed: BigInt(data.gas_used || '0'),
-        gasPrice: BigInt(data.gas_price || '0'),
-        gasCost: BigInt(data.gas_used || '0') * BigInt(data.gas_price || '0'),
-        gasRefund: BigInt('0'),
-        breakdown: []
-      };
-      
-      // Return TransactionTrace format
-      return {
-        transactionHash: data.hash,
-        network,
-        steps: [], // Public API doesn't provide detailed execution steps
-        gasAnalysis,
-        callTree,
-        blockNumber: data.block_number,
-        timestamp: data.timestamp ? new Date(data.timestamp) : undefined
-      } as TransactionTrace;
+      // Transform response to domain model
+      return transformTraceResponse(response.data, network);
     } catch (error: any) {
       // Handle not found specially
       if (error?.response?.status === 404) {
         throw new Error(`Transaction not found: ${hash}`);
       }
       // Re-throw with context
-      throw this.wrapError(error, 'Failed to get transaction trace');
+      throw this.wrapError(error, 'Failed to trace transaction');
     }
-  }
-
-  /**
-   * Get network ID from network name
-   * @param network - Network name
-   * @returns Network ID
-   */
-  private getNetworkId(network: string): string {
-    const networkMap: Record<string, string> = {
-      'mainnet': '1',
-      'ethereum': '1',
-      'eth': '1',
-      'goerli': '5',
-      'sepolia': '11155111',
-      'polygon': '137',
-      'matic': '137',
-      'arbitrum': '42161',
-      'optimism': '10',
-      'base': '8453',
-      'avalanche': '43114',
-      'bsc': '56',
-      'binance': '56'
-    };
-    
-    return networkMap[network.toLowerCase()] || '1';
   }
 
   /**
@@ -522,6 +443,53 @@ export class TenderlyClient {
   }
 
   /**
+   * Get contract information from Tenderly
+   * @param address - Contract address
+   * @param network - Network ID or name
+   * @returns Contract information
+   */
+  async getContract(address: string, network: string): Promise<any> {
+    try {
+      const networkId = this.resolveNetworkId(network);
+      const endpoint = `/api/v1/account/${this.config.account}/project/${this.config.project}/contracts/${networkId}:${address}`;
+      
+      const response = await this.httpClient.get(endpoint);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        // Contract not found in project
+        throw error;
+      }
+      throw this.wrapError(error, `Failed to get contract ${address} on network ${network}`);
+    }
+  }
+
+  /**
+   * Get all contracts in the project
+   * @param network - Optional network filter
+   * @returns List of contracts
+   */
+  async getContracts(network?: string): Promise<any[]> {
+    try {
+      let endpoint = `/api/v1/account/${this.config.account}/project/${this.config.project}/contracts`;
+      
+      if (network) {
+        const networkId = this.resolveNetworkId(network);
+        endpoint += `?network_id=${networkId}`;
+      }
+      
+      const response = await this.httpClient.get(endpoint);
+      return response.data?.contracts || [];
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        // No contracts found
+        return [];
+      }
+      throw this.wrapError(error, 'Failed to get contracts from project');
+    }
+  }
+
+  /**
    * Check if the Tenderly API is healthy
    * @returns True if API is responding, false otherwise
    */
@@ -549,4 +517,108 @@ export class TenderlyClient {
     return new Error(`${message}: ${String(error)}`);
   }
 
+  /**
+   * Map network names to network IDs
+   * @param network - Network name
+   * @returns Network ID
+   */
+  private getNetworkId(network: string): string {
+    const networkMap: Record<string, string> = {
+      'mainnet': '1',
+      'ethereum': '1',
+      'eth': '1',
+      'goerli': '5',
+      'sepolia': '11155111',
+      'polygon': '137',
+      'matic': '137',
+      'arbitrum': '42161',
+      'optimism': '10',
+      'base': '8453',
+      'avalanche': '43114',
+      'bsc': '56',
+      'binance': '56'
+    };
+    
+    return networkMap[network.toLowerCase()] || '1';
+  }
+
+  /**
+   * Get transaction trace from Tenderly using public API
+   * @param hash - Transaction hash
+   * @param network - Network name
+   * @returns Transaction trace information
+   */
+  async getTransactionTrace(hash: string, network: string): Promise<any> {
+    // Apply rate limiting
+    await this.rateLimiter.checkLimit();
+
+    // Validate transaction hash format
+    const hashRegex = /^0x[a-fA-F0-9]{64}$/;
+    if (!hashRegex.test(hash)) {
+      throw new Error(`Invalid transaction hash: ${hash}`);
+    }
+
+    // Use the public API endpoint which works for any transaction
+    const networkId = this.getNetworkId(network);
+    const path = `/api/v1/public-contract/${networkId}/tx/${hash}`;
+
+    try {
+      // Make API request to public endpoint
+      const response = await this.httpClient.get<any>(path);
+      
+      // Transform the call_trace array into our TransactionTrace format
+      const data = response.data;
+      
+      // Check if transaction exists
+      if (!data || !data.hash) {
+        throw new Error(`Transaction not found: ${hash}`);
+      }
+      
+      // Transform call_trace array to CallFrame format
+      const callTree = (data.call_trace || []).map((trace: any) => ({
+        type: trace.call_type || 'CALL',
+        from: trace.from,
+        to: trace.to || trace.address,
+        value: BigInt(trace.value || '0'),
+        gas: BigInt(trace.gas || '0'),
+        gasUsed: BigInt(trace.gas_used || '0'),
+        input: trace.input || '0x',
+        output: trace.output || '0x',
+        error: trace.error || null,
+        depth: trace.trace_address?.length || 0,
+        calls: [] // Sub-calls would need to be reconstructed from flat list
+      }));
+      
+      // Create gas analysis
+      const gasAnalysis = {
+        totalGas: BigInt(data.gas || '0'),
+        gasUsed: BigInt(data.gas_used || '0'),
+        gasPrice: BigInt(data.gas_price || '0'),
+        gasCost: BigInt(data.gas_used || '0') * BigInt(data.gas_price || '0'),
+        gasRefund: BigInt('0'),
+        breakdown: []
+      };
+      
+      // Create transaction trace
+      return {
+        transactionHash: data.hash,
+        network: network,
+        blockNumber: parseInt(data.block_number || '0', 16),
+        blockHash: data.block_hash,
+        timestamp: new Date(parseInt(data.timestamp || '0') * 1000),
+        gasAnalysis: gasAnalysis,
+        callTree: callTree,
+        steps: [], // Would need to process traces for detailed steps
+        status: data.status === true || data.status === '0x1',
+        error: data.status ? null : 'Transaction failed'
+      };
+    } catch (error: any) {
+      // Handle not found specially
+      if (error?.response?.status === 404) {
+        throw new Error(`Transaction not found: ${hash}`);
+      }
+      // Re-throw with context
+      throw this.wrapError(error, 'Failed to get transaction trace');
+    }
+  }
 }
